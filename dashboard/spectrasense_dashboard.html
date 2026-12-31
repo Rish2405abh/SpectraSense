@@ -1,0 +1,3567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpectraSense Lab — Live EIS &amp; Optical Telemetry Dashboard</title>
+  <style>
+    /* =========================================================================
+       SpectraSense Lab — Scientific Dark-Mode Benchtop Instrument Theme
+       Zero external dependencies — works 100% offline as a standalone HTML file
+       ========================================================================= */
+    :root {
+      --bg-base: #0b1120;
+      --bg-panel: #11192c;
+      --bg-panel-alt: #0e1526;
+      --bg-elevated: #17223a;
+      --border-subtle: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-cyan: #38bdf8;
+      --accent-indigo: #818cf8;
+      --accent-emerald: #10b981;
+      --accent-emerald-glow: rgba(16, 185, 129, 0.25);
+      --accent-amber: #f59e0b;
+      --accent-amber-glow: rgba(245, 158, 11, 0.25);
+      --accent-crimson: #ef4444;
+      --accent-crimson-glow: rgba(239, 68, 68, 0.28);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-panel: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtle instrument grid backdrop */
+    body {
+      background-image:
+        radial-gradient(circle at 15% 0%, rgba(56, 189, 248, 0.07), transparent 40%),
+        radial-gradient(circle at 85% 10%, rgba(16, 185, 129, 0.05), transparent 40%);
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Layout Container */
+    .app-shell {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 14px 16px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* =========================================================================
+       Top Control Bar
+       ========================================================================= */
+    .topbar {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 12px 16px;
+      box-shadow: var(--shadow-panel);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 18px rgba(14, 165, 233, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand-title h1 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-title p {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    .badge.ok {
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.35);
+      background: rgba(16, 185, 129, 0.12);
+    }
+    .badge.ok .badge-dot { background: var(--accent-emerald); box-shadow: 0 0 6px var(--accent-emerald); }
+
+    .badge.warn {
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.38);
+      background: rgba(245, 158, 11, 0.12);
+    }
+    .badge.warn .badge-dot { background: var(--accent-amber); box-shadow: 0 0 6px var(--accent-amber); }
+
+    .badge.err {
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.4);
+      background: rgba(239, 68, 68, 0.14);
+    }
+    .badge.err .badge-dot { background: var(--accent-crimson); box-shadow: 0 0 6px var(--accent-crimson); }
+
+    .badge.info {
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.12);
+    }
+    .badge.info .badge-dot { background: var(--accent-cyan); box-shadow: 0 0 6px var(--accent-cyan); }
+
+    .bus-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons & Inputs */
+    .btn, .select-input {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+      min-height: 36px;
+    }
+
+    .btn:hover {
+      background: #1f2e4d;
+      border-color: rgba(148, 163, 184, 0.45);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(14, 165, 233, 0.28);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #0369a1, #0284c7);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.28);
+    }
+
+    .btn-emerald {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+
+    .btn-emerald:hover {
+      background: rgba(16, 185, 129, 0.26);
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 11.5px;
+      min-height: 30px;
+    }
+
+    .select-input {
+      padding-right: 26px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+    }
+
+    /* Inline Warning / Notice Banner */
+    .notice-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+      font-size: 12.5px;
+    }
+
+    .notice-bar.visible { display: flex; flex-wrap: wrap; }
+
+    /* Demo Presets Strip */
+    .demo-strip {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 8px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .demo-strip-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .demo-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+    }
+
+    .preset-btn.active {
+      border-color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.16);
+      color: #e0f2fe;
+    }
+    /* =========================================================================
+       Verdict & Multi-Domain Fusion Banner
+       ========================================================================= */
+    .verdict-banner {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      box-shadow: var(--shadow-panel);
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 20px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .verdict-banner::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: 0.12;
+      pointer-events: none;
+      transition: background 0.3s ease;
+    }
+
+    .verdict-banner.state-auth {
+      border-color: rgba(16, 185, 129, 0.5);
+      box-shadow: 0 0 28px rgba(16, 185, 129, 0.14);
+    }
+    .verdict-banner.state-auth::before {
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.45), transparent 65%);
+    }
+
+    .verdict-banner.state-warn {
+      border-color: rgba(245, 158, 11, 0.55);
+      box-shadow: 0 0 28px rgba(245, 158, 11, 0.14);
+    }
+    .verdict-banner.state-warn::before {
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.45), transparent 65%);
+    }
+
+    .verdict-banner.state-toxic {
+      border-color: rgba(239, 68, 68, 0.6);
+      box-shadow: 0 0 28px rgba(239, 68, 68, 0.18);
+    }
+    .verdict-banner.state-toxic::before {
+      background: linear-gradient(90deg, rgba(239, 68, 68, 0.5), transparent 65%);
+    }
+
+    /* Virtual Hardware LED Cluster */
+    .led-cluster {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 12px;
+      background: rgba(11, 17, 32, 0.72);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      z-index: 1;
+    }
+
+    .led-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hw-led {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #1e293b;
+      border: 2px solid #334155;
+      transition: all 0.25s ease;
+    }
+
+    .hw-led.green.on {
+      background: radial-gradient(circle at 35% 35%, #a7f3d0, #10b981 65%, #047857);
+      border-color: #34d399;
+      box-shadow: 0 0 14px #10b981, 0 0 26px rgba(16, 185, 129, 0.65);
+    }
+
+    .hw-led.yellow.on {
+      background: radial-gradient(circle at 35% 35%, #fef08a, #f59e0b 65%, #b45309);
+      border-color: #fbbf24;
+      box-shadow: 0 0 14px #f59e0b, 0 0 26px rgba(245, 158, 11, 0.65);
+    }
+
+    .hw-led.red.on {
+      background: radial-gradient(circle at 35% 35%, #fecaca, #ef4444 65%, #b91c1c);
+      border-color: #f87171;
+      box-shadow: 0 0 14px #ef4444, 0 0 26px rgba(239, 68, 68, 0.7);
+    }
+
+    .led-caption {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .verdict-main {
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .verdict-eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .verdict-text {
+      font-size: clamp(22px, 3vw, 32px);
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      line-height: 1.1;
+    }
+
+    .state-auth .verdict-text { color: #34d399; }
+    .state-warn .verdict-text { color: #fbbf24; }
+    .state-toxic .verdict-text { color: #f87171; }
+
+    .fusion-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Circular Score Gauge */
+    .score-gauge {
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .gauge-svg {
+      width: 78px;
+      height: 78px;
+      transform: rotate(-90deg);
+    }
+
+    .gauge-track {
+      fill: none;
+      stroke: rgba(148, 163, 184, 0.16);
+      stroke-width: 7;
+    }
+
+    .gauge-fill {
+      fill: none;
+      stroke: var(--accent-emerald);
+      stroke-width: 7;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.5s ease, stroke 0.3s ease;
+    }
+
+    .gauge-wrap {
+      position: relative;
+      width: 78px;
+      height: 78px;
+      display: grid;
+      place-items: center;
+    }
+
+    .gauge-value {
+      position: absolute;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .gauge-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .gauge-meta span:first-child {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-secondary);
+      font-weight: 700;
+    }
+
+    .gauge-meta span:last-child {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================================
+       Main Grid Layout
+       ========================================================================= */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 14px;
+    }
+
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 14px;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-panel);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-subtitle {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    /* Tabs & Toggles */
+    .tab-group {
+      display: inline-flex;
+      background: var(--bg-base);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--bg-elevated);
+      color: var(--accent-cyan);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .toggle-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-item input {
+      accent-color: var(--accent-cyan);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    /* Canvas Container */
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 360px;
+      background: var(--bg-base);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    canvas#eisCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .canvas-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 11.5px;
+      color: var(--text-primary);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      display: none;
+      z-index: 10;
+      min-width: 155px;
+    }
+
+    .canvas-legend {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 14px;
+      height: 3px;
+      border-radius: 2px;
+    }
+    /* =========================================================================
+       Metric Cards & Right Column
+       ========================================================================= */
+    .right-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric-card {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    .metric-val {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .metric-unit {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* PGA Wiper Bar */
+    .wiper-box {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .wiper-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    .progress-track {
+      position: relative;
+      width: 100%;
+      height: 10px;
+      background: rgba(148, 163, 184, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* Frequency Sweep Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      background: var(--bg-panel-alt);
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    table.data-table th {
+      text-align: right;
+      padding: 8px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      background: rgba(15, 23, 42, 0.8);
+      border-bottom: 1px solid var(--border-subtle);
+      white-space: nowrap;
+    }
+
+    table.data-table th:first-child,
+    table.data-table td:first-child {
+      text-align: left;
+    }
+
+    table.data-table td {
+      text-align: right;
+      padding: 7px 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    table.data-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* =========================================================================
+       Optical Transmittance & Environmental Panel
+       ========================================================================= */
+    .rgb-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .rgb-row {
+      display: grid;
+      grid-template-columns: 74px 1fr 122px;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .rgb-label {
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .rgb-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    .rgb-meta {
+      text-align: right;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .rgb-meta strong {
+      color: var(--text-primary);
+    }
+
+    .turbidity-box {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .turb-track {
+      position: relative;
+      width: 100%;
+      height: 14px;
+      background: rgba(148, 163, 184, 0.14);
+      border-radius: 999px;
+      overflow: visible;
+    }
+
+    .turb-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease, background 0.35s ease;
+    }
+
+    .turb-threshold {
+      position: absolute;
+      left: 60%;
+      top: -4px;
+      bottom: -4px;
+      width: 2px;
+      background: #ef4444;
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.8);
+    }
+
+    .turb-threshold-label {
+      position: absolute;
+      left: 60%;
+      top: -19px;
+      transform: translateX(-50%);
+      font-size: 10px;
+      font-weight: 700;
+      color: #fca5a5;
+      white-space: nowrap;
+    }
+
+    .env-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* =========================================================================
+       Bottom Row: Raw USART1 Terminal & Scan History
+       ========================================================================= */
+    .terminal-box {
+      background: #060a14;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      height: 240px;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .term-line.bus { color: #38bdf8; }
+    .term-line.header { color: #64748b; }
+    .term-line.verdict-auth { color: #34d399; font-weight: 700; }
+    .term-line.verdict-warn { color: #fbbf24; font-weight: 700; }
+    .term-line.verdict-toxic { color: #f87171; font-weight: 700; }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      height: 240px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .history-item {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .history-item:hover {
+      border-color: rgba(56, 189, 248, 0.45);
+      background: var(--bg-elevated);
+    }
+
+    .history-item.active {
+      border-color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .history-left {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .history-time {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .history-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      flex-wrap: wrap;
+    }
+
+    /* =========================================================================
+       Modal (Paste EWsim Log)
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 8, 18, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 660px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-textarea {
+      width: 100%;
+      height: 220px;
+      background: #060a14;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      color: #e2e8f0;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      resize: vertical;
+      outline: none;
+    }
+
+    .modal-textarea:focus {
+      border-color: var(--accent-cyan);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* LinkedIn Slide Studio Modal */
+    .modal-card.wide {
+      max-width: 1080px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .slides-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .slide-card {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .slide-preview {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #060a14;
+      display: block;
+      object-fit: cover;
+    }
+
+    .slide-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .slide-meta strong {
+      display: block;
+      font-size: 12.5px;
+      color: var(--text-primary);
+    }
+
+    .slide-meta span {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    @media (max-width: 780px) {
+      .slides-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: #0f172a;
+      border: 1px solid var(--accent-cyan);
+      color: var(--text-primary);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 200;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* =========================================================================
+       Responsive Breakpoints
+       ========================================================================= */
+    @media (max-width: 1080px) {
+      .main-grid, .bottom-grid {
+        grid-template-columns: 1fr;
+      }
+      .canvas-wrap {
+        height: 320px;
+      }
+    }
+
+    @media (max-width: 700px) {
+      .verdict-banner {
+        grid-template-columns: 1fr;
+        text-align: left;
+      }
+      .led-cluster {
+        flex-direction: row;
+        justify-content: space-between;
+      }
+      .metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .rgb-row {
+        grid-template-columns: 64px 1fr 108px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- =======================================================================
+         TOP CONTROL BAR
+         ======================================================================= -->
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12h3l2.5-7 4 14 3-9 2 2h5.5"/>
+          </svg>
+        </div>
+        <div class="brand-title">
+          <h1>
+            SpectraSense Lab
+            <span id="sourceBadge" class="badge warn"><span class="badge-dot"></span>DEMO DATA</span>
+          </h1>
+          <p>STM32F103RE Multi-Domain EIS + Optical Liquid Spectrometer</p>
+        </div>
+        <div class="bus-badges">
+          <span id="busI2cBadge" class="badge info"><span class="badge-dot"></span>I2C: PB6/PB7</span>
+          <span id="busDacBadge" class="badge ok"><span class="badge-dot"></span>DAC: 0x62</span>
+          <span id="busOledBadge" class="badge ok"><span class="badge-dot"></span>OLED: 0x3C</span>
+        </div>
+      </div>
+
+      <div class="controls-group">
+        <select id="baudSelect" class="select-input mono" title="USART1 Baud Rate">
+          <option value="9600">9600 baud</option>
+          <option value="57600">57600 baud</option>
+          <option value="115200" selected>115200 baud</option>
+          <option value="230400">230400 baud</option>
+        </select>
+
+        <button id="connectBtn" class="btn btn-primary" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v6m0 8v6M4.93 4.93l4.24 4.24m5.66 5.66 4.24 4.24M2 12h6m8 0h6"/>
+          </svg>
+          Connect Serial
+        </button>
+
+        <button id="pasteLogBtn" class="btn" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+            <rect x="8" y="2" width="8" height="4" rx="1"/>
+          </svg>
+          Paste EWsim Log
+        </button>
+
+        <button id="exportCsvBtn" class="btn btn-emerald" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Export CSV
+        </button>
+
+        <button id="linkedinBtn" class="btn" type="button" style="border-color: rgba(129, 140, 248, 0.5); color: #c7d2fe;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <polyline points="21 15 16 10 5 21"/>
+          </svg>
+          LinkedIn PNGs
+        </button>
+      </div>
+    </header>
+
+    <!-- Web Serial Compatibility / Iframe Hint Banner -->
+    <div id="serialNotice" class="notice-bar" role="status">
+      <span id="serialNoticeText">
+        Web Serial API is unavailable in this browser or sandboxed preview. Save this file locally and open it in Chrome/Edge for live USB-TTL streaming, or use <strong>Paste EWsim Log</strong> / <strong>Demo Presets</strong> below.
+      </span>
+      <button id="dismissNoticeBtn" class="btn btn-sm" type="button">Dismiss</button>
+    </div>
+
+    <!-- Demo Simulator Presets Strip -->
+    <section class="demo-strip" aria-label="Demo Simulator Presets">
+      <div class="demo-strip-left">
+        <span class="demo-label">Simulator Presets:</span>
+        <button class="btn btn-sm preset-btn active" data-preset="authentic" type="button">Authentic (SW1)</button>
+        <button class="btn btn-sm preset-btn" data-preset="diluted" type="button">Diluted (SW2)</button>
+        <button class="btn btn-sm preset-btn" data-preset="toxic" type="button">Toxic (SW3)</button>
+        <button class="btn btn-sm preset-btn" data-preset="spoof" type="button">Spoof / Mismatch</button>
+      </div>
+      <div class="demo-strip-left">
+        <label class="toggle-item" title="Automatically stream simulated scans every 2.5 seconds">
+          <input id="liveDemoToggle" type="checkbox" />
+          <span>Stream Live Demo</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         VERDICT & MULTI-DOMAIN FUSION BANNER
+         ======================================================================= -->
+    <section id="verdictBanner" class="verdict-banner state-auth" aria-live="polite">
+      <div class="led-cluster" title="STM32 Hardware Verdict LEDs (PC4/PC5/PB11)">
+        <div class="led-row">
+          <span id="ledGreen" class="hw-led green on" aria-label="Green Authentic LED"></span>
+          <span id="ledYellow" class="hw-led yellow" aria-label="Yellow Warning LED"></span>
+          <span id="ledRed" class="hw-led red" aria-label="Red Toxic LED"></span>
+        </div>
+        <span class="led-caption">STM32 LEDs</span>
+      </div>
+
+      <div class="verdict-main">
+        <div class="verdict-eyebrow">
+          <span>Multi-Domain Fusion Verdict</span>
+          <span id="scanTimestamp" class="mono" style="color: var(--text-muted);">--:--:--</span>
+        </div>
+        <div id="verdictText" class="verdict-text">AUTHENTIC</div>
+        <div class="fusion-pills">
+          <span id="eisClassBadge" class="badge ok"><span class="badge-dot"></span>EIS: AUTH</span>
+          <span id="optClassBadge" class="badge ok"><span class="badge-dot"></span>OPT: AUTH</span>
+          <span id="agreementBadge" class="badge ok"><span class="badge-dot"></span>DOMAINS AGREE</span>
+        </div>
+      </div>
+
+      <div class="score-gauge">
+        <div class="gauge-wrap">
+          <svg class="gauge-svg" viewBox="0 0 80 80">
+            <circle class="gauge-track" cx="40" cy="40" r="33"></circle>
+            <circle id="scoreArc" class="gauge-fill" cx="40" cy="40" r="33" stroke-dasharray="207.35" stroke-dashoffset="10.37"></circle>
+          </svg>
+          <span id="scoreValue" class="gauge-value mono">95%</span>
+        </div>
+        <div class="gauge-meta">
+          <span>Authenticity</span>
+          <span>Confidence Score</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         MAIN TELEMETRY GRID: NYQUIST/BODE CANVAS + RANDLES & OPTICAL PANELS
+         ======================================================================= -->
+    <main class="main-grid">
+      <!-- Left Column: Interactive Nyquist & Bode Canvas -->
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title" id="chartTitle">Nyquist Impedance Plot</div>
+            <div class="panel-subtitle" id="chartSubtitle">Z_real (Ω) vs -Z_imag (Ω) with Fitted Randles Semicircle Overlay</div>
+          </div>
+          <div class="tab-group" role="tablist">
+            <button class="tab-btn active" id="tabNyquist" type="button" role="tab" aria-selected="true">Nyquist</button>
+            <button class="tab-btn" id="tabBode" type="button" role="tab" aria-selected="false">Bode (|Z| &amp; φ)</button>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <label class="toggle-item">
+            <input id="toggleAuthBand" type="checkbox" checked />
+            <span>Overlay Authentic Band (4 kΩ – 25 kΩ)</span>
+          </label>
+          <label class="toggle-item">
+            <input id="togglePrevScan" type="checkbox" checked />
+            <span>Compare Previous Scan</span>
+          </label>
+          <label class="toggle-item">
+            <input id="toggleRandlesFit" type="checkbox" checked />
+            <span>Randles Semicircle Fit</span>
+          </label>
+        </div>
+
+        <div class="canvas-wrap" id="canvasContainer">
+          <canvas id="eisCanvas"></canvas>
+          <div id="canvasTooltip" class="canvas-tooltip mono"></div>
+        </div>
+
+        <div class="canvas-legend" id="canvasLegend">
+          <span class="legend-item"><span class="legend-swatch" style="background:#38bdf8;"></span>Current Scan</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#10b981; border-top: 2px dashed #10b981; height:0;"></span>Randles Semicircle (Rs + Rct)</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:rgba(148,163,184,0.5);"></span>Previous Scan</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:rgba(16,185,129,0.28); height:10px;"></span>Authentic Window (4–25 kΩ)</span>
+        </div>
+
+        <!-- Frequency Sweep Table -->
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Freq (Hz)</th>
+                <th>|Z| (Ω)</th>
+                <th>Phase (°)</th>
+                <th>Z_real (Ω)</th>
+                <th>-Z_imag (Ω)</th>
+              </tr>
+            </thead>
+            <tbody id="freqTableBody" class="mono">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <!-- Right Column: Randles Circuit + Optical & Environmental Panels -->
+      <div class="right-stack">
+        <!-- Randles Circuit & PGA Panel -->
+        <section class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Randles Circuit &amp; EIS Parameters</div>
+            <span class="badge info mono">25°C Norm</span>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <span class="metric-label">Solution Res (Rs)</span>
+              <span class="metric-val mono"><span id="valRs">2200</span> <span class="metric-unit">Ω</span></span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Charge Xfer (Rct)</span>
+              <span class="metric-val mono"><span id="valRct">10000</span> <span class="metric-unit">Ω</span></span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Double Layer (Cdl)</span>
+              <span class="metric-val mono"><span id="valCdl">100.0</span> <span class="metric-unit" id="valCdlUnit">nF</span></span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">|Z30|_25C</span>
+              <span class="metric-val mono"><span id="valZ30">12044.5</span> <span class="metric-unit">Ω</span></span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Phase @ 30 Hz</span>
+              <span class="metric-val mono"><span id="valPhase30">-8.4</span> <span class="metric-unit">°</span></span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Feedback (Rf)</span>
+              <span class="metric-val mono"><span id="valRf">4980</span> <span class="metric-unit">Ω</span></span>
+            </div>
+          </div>
+
+          <div class="wiper-box">
+            <div class="wiper-header">
+              <span style="color: var(--text-secondary); font-weight: 600;">MCP41010 PGA Wiper</span>
+              <span id="valWiperText" class="mono" style="color: var(--accent-cyan); font-weight: 700;">128/255 (50.2%)</span>
+            </div>
+            <div class="progress-track">
+              <div id="wiperBar" class="progress-fill" style="width: 50.2%; background: linear-gradient(90deg, #0284c7, #38bdf8);"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Optical Transmittance & Environmental Panel -->
+        <section class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Optical Transmittance &amp; Environment</div>
+            <span id="valDarkBadge" class="badge mono">Dark: 0.30V</span>
+          </div>
+
+          <div class="rgb-bars">
+            <div class="rgb-row">
+              <span class="rgb-label"><span class="rgb-dot" style="background:#ef4444;"></span>Red</span>
+              <div class="progress-track">
+                <div id="barR" class="progress-fill" style="width:52%; background: linear-gradient(90deg, #b91c1c, #ef4444);"></div>
+              </div>
+              <span class="rgb-meta mono"><strong id="valR">52.0%</strong> · A:<span id="absR">0.28</span></span>
+            </div>
+            <div class="rgb-row">
+              <span class="rgb-label"><span class="rgb-dot" style="background:#10b981;"></span>Green</span>
+              <div class="progress-track">
+                <div id="barG" class="progress-fill" style="width:53%; background: linear-gradient(90deg, #047857, #10b981);"></div>
+              </div>
+              <span class="rgb-meta mono"><strong id="valG">53.4%</strong> · A:<span id="absG">0.27</span></span>
+            </div>
+            <div class="rgb-row">
+              <span class="rgb-label"><span class="rgb-dot" style="background:#3b82f6;"></span>Blue</span>
+              <div class="progress-track">
+                <div id="barB" class="progress-fill" style="width:55%; background: linear-gradient(90deg, #1d4ed8, #3b82f6);"></div>
+              </div>
+              <span class="rgb-meta mono"><strong id="valB">55.2%</strong> · A:<span id="absB">0.26</span></span>
+            </div>
+          </div>
+
+          <div class="turbidity-box">
+            <div class="wiper-header" style="margin-bottom: 12px;">
+              <span style="color: var(--text-secondary); font-weight: 600;">Turbidity (PA1)</span>
+              <span id="valTurb" class="mono" style="font-weight: 700; color: #34d399;">38.0%</span>
+            </div>
+            <div class="turb-track">
+              <div id="turbBar" class="turb-fill" style="width: 38%; background: linear-gradient(90deg, #10b981, #34d399);"></div>
+              <div class="turb-threshold"></div>
+              <span class="turb-threshold-label mono">60% TOXIC</span>
+            </div>
+          </div>
+
+          <div class="env-row">
+            <div class="metric-card">
+              <span class="metric-label">Sample Temperature (PA2)</span>
+              <span class="metric-val mono"><span id="valTemp">25.0</span> <span class="metric-unit">°C</span></span>
+            </div>
+            <div class="metric-card" style="justify-content: center; align-items: flex-start;">
+              <span class="metric-label">Thermal Normalization</span>
+              <span class="badge ok" style="margin-top: 2px;"><span class="badge-dot"></span>25°C Compensation Active</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- =======================================================================
+         BOTTOM ROW: RAW USART1 TERMINAL & SCAN HISTORY
+         ======================================================================= -->
+    <section class="bottom-grid">
+      <!-- Raw USART1 Terminal -->
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Raw USART1 Serial Terminal</div>
+            <div class="panel-subtitle mono" id="termStats">0 lines · 0 bytes</div>
+          </div>
+          <div class="controls-group">
+            <label class="toggle-item" style="font-size: 11.5px;">
+              <input id="autoscrollToggle" type="checkbox" checked />
+              <span>Autoscroll</span>
+            </label>
+            <button id="clearTermBtn" class="btn btn-sm" type="button">Clear</button>
+          </div>
+        </div>
+        <div id="terminalBox" class="terminal-box" aria-label="USART1 Serial Output"></div>
+      </div>
+
+      <!-- Scan History -->
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Scan History</div>
+            <div class="panel-subtitle">Click any past scan to inspect &amp; compare</div>
+          </div>
+          <button id="clearHistoryBtn" class="btn btn-sm" type="button">Clear</button>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- =========================================================================
+       PASTE EWSIM LOG MODAL
+       ========================================================================= -->
+  <div id="pasteModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pasteModalTitle">
+    <div class="modal-card">
+      <div class="panel-header">
+        <div>
+          <div id="pasteModalTitle" class="panel-title">Paste EWsim USART1 Serial Log</div>
+          <div class="panel-subtitle">Paste one or more MULTI-DOMAIN SCAN blocks or compact DATA CSV lines</div>
+        </div>
+        <button id="closeModalBtn" class="btn btn-sm" type="button">X</button>
+      </div>
+      <textarea id="pasteTextarea" class="modal-textarea" placeholder="[BUS] PB6=SCL PB7=SDA | DAC=0x62 | OLED=0x3C
+================ MULTI-DOMAIN SCAN ================
+Temp=25.0C | Turb=41.1% | Dark=0.30V
+RGB Trans(%): R=51.4 G=53.1 B=55.6 | Abs: R=0.29 G=0.27 B=0.26
+Wiper=128/255 (Rf=4980 Ohm)
+Freq   |Z|(Ohm)   Phase   Z_real   -Z_imag
+30     12041.8    0.0     12041.8  0.0
+..."></textarea>
+      <div class="modal-actions">
+        <button id="cancelPasteBtn" class="btn" type="button">Cancel</button>
+        <button id="parsePasteBtn" class="btn btn-primary" type="button">Parse &amp; Plot Log</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       LINKEDIN SCREENSHOT STUDIO MODAL (1600x900 HIGH-DPI PNG EXPORTER)
+       ========================================================================= -->
+  <div id="slidesModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="slidesModalTitle">
+    <div class="modal-card wide">
+      <div class="panel-header">
+        <div>
+          <div id="slidesModalTitle" class="panel-title">LinkedIn Screenshot Studio (1600×900 HD PNGs)</div>
+          <div class="panel-subtitle">Publication-grade dark-theme slides rendered directly from your SpectraSense telemetry</div>
+        </div>
+        <div class="controls-group">
+          <button id="downloadAllSlidesBtn" class="btn btn-primary btn-sm" type="button">Download All 4 PNGs</button>
+          <button id="closeSlidesModalBtn" class="btn btn-sm" type="button">X</button>
+        </div>
+      </div>
+      <div id="slidesGrid" class="slides-grid"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    /* =========================================================================
+       SpectraSense Lab - Telemetry Parser, Web Serial Engine & High-DPI Plots
+       ========================================================================= */
+    (function () {
+      "use strict";
+
+      // -----------------------------------------------------------------------
+      // Application State
+      // -----------------------------------------------------------------------
+      const state = {
+        currentScan: null,
+        previousScan: null,
+        history: [],
+        activeHistoryIndex: -1,
+        activeTab: "nyquist", // "nyquist" | "bode"
+        showAuthBand: true,
+        showPrevScan: true,
+        showRandlesFit: true,
+        sourceMode: "DEMO", // "DEMO" | "LIVE" | "PASTE"
+
+        // Web Serial state
+        port: null,
+        reader: null,
+        keepReading: false,
+        lineBuffer: "",
+
+        // Terminal counters
+        termLines: 0,
+        termBytes: 0,
+
+        // Live demo timer
+        demoTimer: null,
+        demoCycleIdx: 0,
+
+        // Canvas hover hitboxes
+        hitPoints: [],
+
+        // Incremental scan parser buffer
+        pendingScan: null,
+        inFreqTable: false
+      };
+
+      // -----------------------------------------------------------------------
+      // Demo Presets (exact STM32 USART1 format)
+      // -----------------------------------------------------------------------
+      const DEMO_PRESETS = {
+        authentic: `[BUS] PB6=SCL PB7=SDA | DAC=0x62 | OLED=0x3C
+================ MULTI-DOMAIN SCAN ================
+Temp=25.0C | Turb=38.0% | Dark=0.30V
+RGB Trans(%): R=52.1 G=53.4 B=55.2 | Abs: R=0.28 G=0.27 B=0.26
+Wiper=128/255 (Rf=4980 Ohm)
+Freq |Z|(Ohm) Phase Z_real -Z_imag
+30   12042.5  -8.4  11913.2 1759.1
+60   11580.4  -16.2 11120.5 3231.0
+100  10612.8  -24.8 9634.1  4451.6
+150  9140.2   -32.1 7742.8  4857.3
+Randles: Rs=2200 Rct=10000 Cdl=100.0nF | |Z30|_25C=12042.5 Ohm (Phase=-8.4 deg)
+Class: EIS=AUTH OPT=AUTH -> VERDICT: AUTHENTIC | Score=95%`,
+
+        diluted: `[BUS] PB6=SCL PB7=SDA | DAC=0x62 | OLED=0x3C
+================ MULTI-DOMAIN SCAN ================
+Temp=24.8C | Turb=14.0% | Dark=0.29V
+RGB Trans(%): R=83.2 G=84.6 B=85.1 | Abs: R=0.08 G=0.07 B=0.07
+Wiper=48/255 (Rf=8118 Ohm)
+Freq |Z|(Ohm) Phase Z_real -Z_imag
+30   57820.4  -10.2 56907.1 10238.5
+60   54910.2  -19.4 51794.0 18238.6
+100  49650.0  -29.1 43381.8 24148.2
+150  42410.8  -36.8 33958.1 25406.9
+Randles: Rs=12000 Rct=47000 Cdl=22.0nF | |Z30|_25C=57820.4 Ohm (Phase=-10.2 deg)
+Class: EIS=DILUTED OPT=DILUTED -> VERDICT: DILUTED | Score=41%`,
+
+        toxic: `[BUS] PB6=SCL PB7=SDA | DAC=0x62 | OLED=0x3C
+================ MULTI-DOMAIN SCAN ================
+Temp=25.3C | Turb=78.0% | Dark=0.31V
+RGB Trans(%): R=20.4 G=21.8 B=22.1 | Abs: R=0.69 G=0.66 B=0.66
+Wiper=215/255 (Rf=1568 Ohm)
+Freq |Z|(Ohm) Phase Z_real -Z_imag
+30   2648.6   -3.1  2644.7 143.2
+60   2612.3   -6.2  2597.0 282.1
+100  2540.9   -10.1 2501.5 445.6
+150  2421.5   -14.6 2343.3 610.4
+Randles: Rs=470 Rct=2200 Cdl=2200.0nF | |Z30|_25C=2648.6 Ohm (Phase=-3.1 deg)
+Class: EIS=TOXIC OPT=TOXIC -> VERDICT: TOXIC ADULTERANT | Score=12%`,
+
+        spoof: `[BUS] PB6=SCL PB7=SDA | DAC=0x62 | OLED=0x3C
+================ MULTI-DOMAIN SCAN ================
+Temp=25.0C | Turb=65.1% | Dark=0.30V
+RGB Trans(%): R=51.4 G=53.1 B=55.6 | Abs: R=0.29 G=0.27 B=0.26
+Wiper=128/255 (Rf=4980 Ohm)
+Freq |Z|(Ohm) Phase Z_real -Z_imag
+30   12041.8  0.0   12041.8 0.0
+60   12041.8  0.0   12041.8 0.0
+100  11904.9  -0.1  11904.9 21.4
+150  6874.7   -21.6 6390.1  2535.4
+Randles: Rs=3195 Rct=9362 Cdl=106.8nF | |Z30|_25C=12044.5 Ohm (Phase=0.0 deg)
+Class: EIS=AUTH OPT=TOXIC -> VERDICT: COUNTERFEIT / DOMAIN MISMATCH! | Score=30%`
+      };
+      // -----------------------------------------------------------------------
+      // DOM Element References
+      // -----------------------------------------------------------------------
+      const els = {
+        sourceBadge: document.getElementById("sourceBadge"),
+        busI2cBadge: document.getElementById("busI2cBadge"),
+        busDacBadge: document.getElementById("busDacBadge"),
+        busOledBadge: document.getElementById("busOledBadge"),
+        baudSelect: document.getElementById("baudSelect"),
+        connectBtn: document.getElementById("connectBtn"),
+        pasteLogBtn: document.getElementById("pasteLogBtn"),
+        exportCsvBtn: document.getElementById("exportCsvBtn"),
+        serialNotice: document.getElementById("serialNotice"),
+        serialNoticeText: document.getElementById("serialNoticeText"),
+        dismissNoticeBtn: document.getElementById("dismissNoticeBtn"),
+        liveDemoToggle: document.getElementById("liveDemoToggle"),
+
+        verdictBanner: document.getElementById("verdictBanner"),
+        ledGreen: document.getElementById("ledGreen"),
+        ledYellow: document.getElementById("ledYellow"),
+        ledRed: document.getElementById("ledRed"),
+        scanTimestamp: document.getElementById("scanTimestamp"),
+        verdictText: document.getElementById("verdictText"),
+        eisClassBadge: document.getElementById("eisClassBadge"),
+        optClassBadge: document.getElementById("optClassBadge"),
+        agreementBadge: document.getElementById("agreementBadge"),
+        scoreArc: document.getElementById("scoreArc"),
+        scoreValue: document.getElementById("scoreValue"),
+
+        chartTitle: document.getElementById("chartTitle"),
+        chartSubtitle: document.getElementById("chartSubtitle"),
+        tabNyquist: document.getElementById("tabNyquist"),
+        tabBode: document.getElementById("tabBode"),
+        toggleAuthBand: document.getElementById("toggleAuthBand"),
+        togglePrevScan: document.getElementById("togglePrevScan"),
+        toggleRandlesFit: document.getElementById("toggleRandlesFit"),
+        canvasContainer: document.getElementById("canvasContainer"),
+        canvas: document.getElementById("eisCanvas"),
+        canvasTooltip: document.getElementById("canvasTooltip"),
+        canvasLegend: document.getElementById("canvasLegend"),
+        freqTableBody: document.getElementById("freqTableBody"),
+
+        valRs: document.getElementById("valRs"),
+        valRct: document.getElementById("valRct"),
+        valCdl: document.getElementById("valCdl"),
+        valCdlUnit: document.getElementById("valCdlUnit"),
+        valZ30: document.getElementById("valZ30"),
+        valPhase30: document.getElementById("valPhase30"),
+        valRf: document.getElementById("valRf"),
+        valWiperText: document.getElementById("valWiperText"),
+        wiperBar: document.getElementById("wiperBar"),
+
+        valDarkBadge: document.getElementById("valDarkBadge"),
+        barR: document.getElementById("barR"),
+        barG: document.getElementById("barG"),
+        barB: document.getElementById("barB"),
+        valR: document.getElementById("valR"),
+        valG: document.getElementById("valG"),
+        valB: document.getElementById("valB"),
+        absR: document.getElementById("absR"),
+        absG: document.getElementById("absG"),
+        absB: document.getElementById("absB"),
+        valTurb: document.getElementById("valTurb"),
+        turbBar: document.getElementById("turbBar"),
+        valTemp: document.getElementById("valTemp"),
+
+        terminalBox: document.getElementById("terminalBox"),
+        termStats: document.getElementById("termStats"),
+        autoscrollToggle: document.getElementById("autoscrollToggle"),
+        clearTermBtn: document.getElementById("clearTermBtn"),
+        historyList: document.getElementById("historyList"),
+        clearHistoryBtn: document.getElementById("clearHistoryBtn"),
+
+        pasteModal: document.getElementById("pasteModal"),
+        pasteTextarea: document.getElementById("pasteTextarea"),
+        closeModalBtn: document.getElementById("closeModalBtn"),
+        cancelPasteBtn: document.getElementById("cancelPasteBtn"),
+        parsePasteBtn: document.getElementById("parsePasteBtn"),
+
+        linkedinBtn: document.getElementById("linkedinBtn"),
+        slidesModal: document.getElementById("slidesModal"),
+        closeSlidesModalBtn: document.getElementById("closeSlidesModalBtn"),
+        downloadAllSlidesBtn: document.getElementById("downloadAllSlidesBtn"),
+        slidesGrid: document.getElementById("slidesGrid"),
+        toast: document.getElementById("toast")
+      };
+
+      // -----------------------------------------------------------------------
+      // Utility Helpers
+      // -----------------------------------------------------------------------
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => els.toast.classList.remove("show"), 2600);
+      }
+
+      function nowTimeStr() {
+        return new Date().toLocaleTimeString([], {
+          hour12: false,
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        });
+      }
+
+      function createEmptyScan() {
+        return {
+          timestamp: nowTimeStr(),
+          temp: 25.0,
+          turb: 0,
+          dark: 0.30,
+          rTrans: 0, gTrans: 0, bTrans: 0,
+          rAbs: 0, gAbs: 0, bAbs: 0,
+          wiper: 128,
+          rf: 4980,
+          points: [],
+          rs: 0,
+          rct: 0,
+          cdl: 0,
+          cdlUnit: "nF",
+          z30: 0,
+          phase30: 0,
+          eisClass: "UNKNOWN",
+          optClass: "UNKNOWN",
+          verdict: "PENDING",
+          score: 0
+        };
+      }
+
+      function classifyVerdictTone(verdictStr) {
+        const v = (verdictStr || "").toUpperCase();
+        if (v.includes("TOXIC") || v.includes("ADULTERANT")) return "toxic";
+        if (v.includes("DILUT") || v.includes("COUNTERFEIT") || v.includes("MISMATCH") || v.includes("SUSPECT")) return "warn";
+        if (v.includes("AUTH")) return "auth";
+        return "warn";
+      }
+
+      function setSourceBadge(mode) {
+        state.sourceMode = mode;
+        els.sourceBadge.className = "badge";
+        if (mode === "LIVE") {
+          els.sourceBadge.classList.add("ok");
+          els.sourceBadge.innerHTML = '<span class="badge-dot"></span>LIVE SERIAL';
+        } else if (mode === "PASTE") {
+          els.sourceBadge.classList.add("info");
+          els.sourceBadge.innerHTML = '<span class="badge-dot"></span>PASTED LOG';
+        } else {
+          els.sourceBadge.classList.add("warn");
+          els.sourceBadge.innerHTML = '<span class="badge-dot"></span>DEMO DATA';
+        }
+      }
+
+      function updateBusBadge(el, label, val) {
+        const isNone = !val || val.toUpperCase() === "NONE";
+        el.className = "badge " + (isNone ? "err" : "ok");
+        el.innerHTML = `<span class="badge-dot"></span>${label}: ${val || "NONE"}`;
+      }
+
+      // -----------------------------------------------------------------------
+      // Terminal Logger
+      // -----------------------------------------------------------------------
+      function appendTerminalLine(line) {
+        state.termLines += 1;
+        state.termBytes += line.length + 1;
+        els.termStats.textContent = `${state.termLines} lines · ${state.termBytes} bytes`;
+
+        const div = document.createElement("div");
+        div.className = "term-line";
+        if (line.startsWith("[BUS]")) {
+          div.classList.add("bus");
+        } else if (line.includes("MULTI-DOMAIN SCAN")) {
+          div.classList.add("header");
+        } else if (line.includes("VERDICT:")) {
+          const tone = classifyVerdictTone(line);
+          div.classList.add(tone === "auth" ? "verdict-auth" : tone === "toxic" ? "verdict-toxic" : "verdict-warn");
+        }
+        div.textContent = line;
+        els.terminalBox.appendChild(div);
+
+        // Cap DOM lines to keep UI snappy during long sessions
+        while (els.terminalBox.childNodes.length > 400) {
+          els.terminalBox.removeChild(els.terminalBox.firstChild);
+        }
+        if (els.autoscrollToggle.checked) {
+          els.terminalBox.scrollTop = els.terminalBox.scrollHeight;
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // Line-by-Line STM32 USART1 Parser
+      // -----------------------------------------------------------------------
+      function processSerialLine(rawLine) {
+        const line = rawLine.replace(/\r/g, "").trim();
+        if (!line) return;
+
+        appendTerminalLine(line);
+
+        // 1. Bus Discovery Line: [BUS] PB6=SCL PB7=SDA | DAC=0x62 | OLED=0x3C
+        if (line.startsWith("[BUS]")) {
+          const sclMatch = line.match(/([A-Z0-9]+)=SCL/i);
+          const sdaMatch = line.match(/([A-Z0-9]+)=SDA/i);
+          const dacMatch = line.match(/DAC=([^\s]+)/i);
+          const oledMatch = line.match(/OLED=([^\s]+)/i);
+          if (sclMatch && sdaMatch) {
+            els.busI2cBadge.className = "badge info";
+            els.busI2cBadge.innerHTML = `<span class="badge-dot"></span>I2C: ${sclMatch[1]}/${sdaMatch[1]}`;
+          }
+          if (dacMatch) updateBusBadge(els.busDacBadge, "DAC", dacMatch[1]);
+          if (oledMatch) updateBusBadge(els.busOledBadge, "OLED", oledMatch[1]);
+          return;
+        }
+
+        // 2. Optional Compact CSV Line:
+        // DATA,Z30,Z60,Z100,Z150,Rs,Rct,Cdl,R,G,B,Turb,Temp,Verdict,Score
+        if (line.startsWith("DATA,")) {
+          const parts = line.split(",").map(s => s.trim());
+          if (parts.length >= 15) {
+            const scan = createEmptyScan();
+            const z30 = parseFloat(parts[1]) || 0;
+            const z60 = parseFloat(parts[2]) || 0;
+            const z100 = parseFloat(parts[3]) || 0;
+            const z150 = parseFloat(parts[4]) || 0;
+            scan.rs = parseFloat(parts[5]) || 0;
+            scan.rct = parseFloat(parts[6]) || 0;
+            scan.cdl = parseFloat(parts[7]) || 0;
+            scan.cdlUnit = "nF";
+            scan.rTrans = parseFloat(parts[8]) || 0;
+            scan.gTrans = parseFloat(parts[9]) || 0;
+            scan.bTrans = parseFloat(parts[10]) || 0;
+            scan.rAbs = scan.rTrans > 0 ? +(-Math.log10(scan.rTrans / 100)).toFixed(2) : 0;
+            scan.gAbs = scan.gTrans > 0 ? +(-Math.log10(scan.gTrans / 100)).toFixed(2) : 0;
+            scan.bAbs = scan.bTrans > 0 ? +(-Math.log10(scan.bTrans / 100)).toFixed(2) : 0;
+            scan.turb = parseFloat(parts[11]) || 0;
+            scan.temp = parseFloat(parts[12]) || 25.0;
+            scan.verdict = parts[13] || "UNKNOWN";
+            scan.score = parseFloat(parts[14]) || 0;
+            scan.z30 = z30;
+            scan.points = [
+              { freq: 30, mag: z30, phase: 0, zReal: z30, zImag: 0 },
+              { freq: 60, mag: z60, phase: 0, zReal: z60, zImag: 0 },
+              { freq: 100, mag: z100, phase: 0, zReal: z100, zImag: 0 },
+              { freq: 150, mag: z150, phase: 0, zReal: z150, zImag: 0 }
+            ];
+            const tone = classifyVerdictTone(scan.verdict);
+            scan.eisClass = tone === "auth" ? "AUTH" : tone === "toxic" ? "TOXIC" : "DILUTED";
+            scan.optClass = scan.eisClass;
+            commitScan(scan);
+          }
+          return;
+        }
+
+        // 3. Scan Header
+        if (line.includes("MULTI-DOMAIN SCAN")) {
+          state.pendingScan = createEmptyScan();
+          state.inFreqTable = false;
+          return;
+        }
+
+        // Ensure we have an active scan object even if header was missed mid-stream
+        if (!state.pendingScan) {
+          state.pendingScan = createEmptyScan();
+        }
+        const s = state.pendingScan;
+
+        // 4. Temp / Turb / Dark
+        if (line.startsWith("Temp=")) {
+          const tM = line.match(/Temp=([-\d.]+)/i);
+          const tbM = line.match(/Turb=([-\d.]+)/i);
+          const dM = line.match(/Dark=([-\d.]+)/i);
+          if (tM) s.temp = parseFloat(tM[1]);
+          if (tbM) s.turb = parseFloat(tbM[1]);
+          if (dM) s.dark = parseFloat(dM[1]);
+          return;
+        }
+
+        // 5. RGB Transmittance & Absorbance
+        if (line.startsWith("RGB Trans")) {
+          const transM = line.match(/RGB Trans\(%\):\s*R=([-\d.]+)\s+G=([-\d.]+)\s+B=([-\d.]+)/i);
+          const absM = line.match(/Abs:\s*R=([-\d.]+)\s+G=([-\d.]+)\s+B=([-\d.]+)/i);
+          if (transM) {
+            s.rTrans = parseFloat(transM[1]);
+            s.gTrans = parseFloat(transM[2]);
+            s.bTrans = parseFloat(transM[3]);
+          }
+          if (absM) {
+            s.rAbs = parseFloat(absM[1]);
+            s.gAbs = parseFloat(absM[2]);
+            s.bAbs = parseFloat(absM[3]);
+          }
+          return;
+        }
+
+        // 6. MCP41010 Wiper & Rf
+        if (line.startsWith("Wiper=")) {
+          const wM = line.match(/Wiper=(\d+)\s*\/\s*255/i);
+          const rfM = line.match(/Rf=([-\d.]+)/i);
+          if (wM) s.wiper = parseInt(wM[1], 10);
+          if (rfM) s.rf = parseFloat(rfM[1]);
+          return;
+        }
+
+        // 7. Frequency Table Header
+        if (/^Freq\s+\|Z\|/i.test(line)) {
+          state.inFreqTable = true;
+          s.points = [];
+          return;
+        }
+
+        // 8. Randles Fit Line
+        if (line.startsWith("Randles:")) {
+          state.inFreqTable = false;
+          const rsM = line.match(/Rs=([-\d.]+)/i);
+          const rctM = line.match(/Rct=([-\d.]+)/i);
+          const cdlM = line.match(/Cdl=([-\d.]+)\s*(pF|nF|uF|µF|F)/i);
+          const z30M = line.match(/\|Z30\|_25C=([-\d.]+)/i);
+          const phM = line.match(/Phase=([-\d.]+)/i);
+          if (rsM) s.rs = parseFloat(rsM[1]);
+          if (rctM) s.rct = parseFloat(rctM[1]);
+          if (cdlM) {
+            s.cdl = parseFloat(cdlM[1]);
+            s.cdlUnit = cdlM[2];
+          }
+          if (z30M) s.z30 = parseFloat(z30M[1]);
+          if (phM) s.phase30 = parseFloat(phM[1]);
+          return;
+        }
+
+        // 9. Class & Verdict Line (Completes the scan)
+        if (line.startsWith("Class:")) {
+          state.inFreqTable = false;
+          const eisM = line.match(/EIS=([^\s]+)/i);
+          const optM = line.match(/OPT=([^\s]+)/i);
+          const verdM = line.match(/VERDICT:\s*([^|]+)/i);
+          const scoreM = line.match(/Score=([-\d.]+)/i);
+          if (eisM) s.eisClass = eisM[1].trim();
+          if (optM) s.optClass = optM[1].trim();
+          if (verdM) s.verdict = verdM[1].trim();
+          if (scoreM) s.score = parseFloat(scoreM[1]);
+          commitScan(s);
+          state.pendingScan = null;
+          return;
+        }
+
+        // 10. Frequency Table Data Rows (5 numeric columns)
+        if (state.inFreqTable) {
+          const cols = line.split(/\s+/);
+          if (cols.length >= 5 && !isNaN(parseFloat(cols[0]))) {
+            s.points.push({
+              freq: parseFloat(cols[0]),
+              mag: parseFloat(cols[1]),
+              phase: parseFloat(cols[2]),
+              zReal: parseFloat(cols[3]),
+              zImag: parseFloat(cols[4])
+            });
+          }
+        }
+      }
+
+      function parseMultiLineText(text, sourceMode) {
+        setSourceBadge(sourceMode);
+        const lines = text.split(/\r?\n/);
+        for (const l of lines) {
+          processSerialLine(l);
+        }
+      }
+      // -----------------------------------------------------------------------
+      // Commit Scan to State & Update UI
+      // -----------------------------------------------------------------------
+      function commitScan(scan) {
+        if (state.currentScan) {
+          state.previousScan = state.currentScan;
+        }
+        state.currentScan = scan;
+        state.history.unshift(scan);
+        if (state.history.length > 50) state.history.pop();
+        state.activeHistoryIndex = 0;
+        renderAll();
+      }
+
+      function renderAll() {
+        const s = state.currentScan;
+        if (!s) return;
+
+        // 1. Verdict Banner & LEDs
+        const tone = classifyVerdictTone(s.verdict);
+        els.verdictBanner.className = "verdict-banner state-" + tone;
+        els.verdictText.textContent = s.verdict;
+        els.scanTimestamp.textContent = s.timestamp;
+
+        els.ledGreen.classList.toggle("on", tone === "auth");
+        els.ledYellow.classList.toggle("on", tone === "warn");
+        els.ledRed.classList.toggle("on", tone === "toxic");
+
+        // Domain Pills
+        const setClassBadge = (el, prefix, cls) => {
+          const c = (cls || "").toUpperCase();
+          const bType = c.includes("AUTH") ? "ok" : c.includes("TOXIC") ? "err" : "warn";
+          el.className = "badge " + bType;
+          el.innerHTML = `<span class="badge-dot"></span>${prefix}: ${cls}`;
+        };
+        setClassBadge(els.eisClassBadge, "EIS", s.eisClass);
+        setClassBadge(els.optClassBadge, "OPT", s.optClass);
+
+        const domainsMatch = s.eisClass.toUpperCase() === s.optClass.toUpperCase();
+        els.agreementBadge.className = "badge " + (domainsMatch ? "ok" : "warn");
+        els.agreementBadge.innerHTML = `<span class="badge-dot"></span>${domainsMatch ? "DOMAINS AGREE" : "DOMAIN MISMATCH"}`;
+
+        // Circular Score Gauge
+        const score = Math.max(0, Math.min(100, Math.round(s.score)));
+        const circumference = 2 * Math.PI * 33; // ~207.35
+        els.scoreArc.style.strokeDashoffset = (circumference * (1 - score / 100)).toFixed(2);
+        els.scoreArc.style.stroke = tone === "auth" ? "#10b981" : tone === "toxic" ? "#ef4444" : "#f59e0b";
+        els.scoreValue.textContent = score + "%";
+
+        // 2. Randles & PGA Metrics
+        els.valRs.textContent = Number.isFinite(s.rs) ? Math.round(s.rs).toLocaleString() : "--";
+        els.valRct.textContent = Number.isFinite(s.rct) ? Math.round(s.rct).toLocaleString() : "--";
+        els.valCdl.textContent = Number.isFinite(s.cdl) ? s.cdl.toFixed(1) : "--";
+        els.valCdlUnit.textContent = s.cdlUnit || "nF";
+        els.valZ30.textContent = Number.isFinite(s.z30) ? s.z30.toFixed(1) : "--";
+        els.valPhase30.textContent = Number.isFinite(s.phase30) ? s.phase30.toFixed(1) : "--";
+        els.valRf.textContent = Number.isFinite(s.rf) ? Math.round(s.rf).toLocaleString() : "--";
+
+        const wiperPct = Math.max(0, Math.min(100, (s.wiper / 255) * 100));
+        els.valWiperText.textContent = `${s.wiper} / 255 (${wiperPct.toFixed(1)}%)`;
+        els.wiperBar.style.width = wiperPct.toFixed(1) + "%";
+
+        // 3. Frequency Sweep Table
+        els.freqTableBody.innerHTML = "";
+        for (const pt of s.points) {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${pt.freq} Hz</td>
+            <td>${pt.mag.toFixed(1)}</td>
+            <td>${pt.phase.toFixed(1)}°</td>
+            <td>${pt.zReal.toFixed(1)}</td>
+            <td>${pt.zImag.toFixed(1)}</td>
+          `;
+          els.freqTableBody.appendChild(tr);
+        }
+
+        // 4. Optical & Environmental
+        els.valDarkBadge.textContent = `Dark: ${s.dark.toFixed(2)}V`;
+        const clampPct = v => Math.max(0, Math.min(100, v));
+        els.barR.style.width = clampPct(s.rTrans) + "%";
+        els.barG.style.width = clampPct(s.gTrans) + "%";
+        els.barB.style.width = clampPct(s.bTrans) + "%";
+        els.valR.textContent = s.rTrans.toFixed(1) + "%";
+        els.valG.textContent = s.gTrans.toFixed(1) + "%";
+        els.valB.textContent = s.bTrans.toFixed(1) + "%";
+        els.absR.textContent = s.rAbs.toFixed(2);
+        els.absG.textContent = s.gAbs.toFixed(2);
+        els.absB.textContent = s.bAbs.toFixed(2);
+
+        const turbPct = clampPct(s.turb);
+        els.valTurb.textContent = s.turb.toFixed(1) + "%";
+        els.turbBar.style.width = turbPct + "%";
+        if (s.turb >= 60) {
+          els.valTurb.style.color = "#f87171";
+          els.turbBar.style.background = "linear-gradient(90deg, #dc2626, #ef4444)";
+        } else if (s.turb >= 45) {
+          els.valTurb.style.color = "#fbbf24";
+          els.turbBar.style.background = "linear-gradient(90deg, #d97706, #f59e0b)";
+        } else {
+          els.valTurb.style.color = "#34d399";
+          els.turbBar.style.background = "linear-gradient(90deg, #059669, #10b981)";
+        }
+
+        els.valTemp.textContent = s.temp.toFixed(1);
+
+        // 5. History List & Canvas
+        renderHistory();
+        drawChart();
+      }
+
+      function renderHistory() {
+        els.historyList.innerHTML = "";
+        state.history.forEach((item, idx) => {
+          const tone = classifyVerdictTone(item.verdict);
+          const bClass = tone === "auth" ? "ok" : tone === "toxic" ? "err" : "warn";
+          const div = document.createElement("div");
+          div.className = "history-item" + (idx === state.activeHistoryIndex ? " active" : "");
+          div.innerHTML = `
+            <div class="history-left">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span class="badge ${bClass}"><span class="badge-dot"></span>${item.verdict}</span>
+                <span class="history-time mono">${item.timestamp}</span>
+              </div>
+              <div class="history-stats mono">
+                <span>|Z30|: ${(item.z30 / 1000).toFixed(2)} kΩ</span>
+                <span>Turb: ${item.turb.toFixed(1)}%</span>
+                <span>Score: ${Math.round(item.score)}%</span>
+              </div>
+            </div>
+          `;
+          div.addEventListener("click", () => {
+            if (state.currentScan !== item) {
+              state.previousScan = state.currentScan;
+              state.currentScan = item;
+              state.activeHistoryIndex = idx;
+              renderAll();
+            }
+          });
+          els.historyList.appendChild(div);
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // High-DPI Interactive Nyquist & Bode Canvas Renderer
+      // -----------------------------------------------------------------------
+      function resizeCanvas() {
+        const rect = els.canvasContainer.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        els.canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        els.canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        drawChart();
+      }
+
+      function formatOhms(val) {
+        if (Math.abs(val) >= 1000) return (val / 1000).toFixed(val >= 10000 ? 0 : 1) + "k";
+        return Math.round(val).toString();
+      }
+
+      function drawChart() {
+        const canvas = els.canvas;
+        const ctx = canvas.getContext("2d");
+        const dpr = window.devicePixelRatio || 1;
+        const W = canvas.width / dpr;
+        const H = canvas.height / dpr;
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, W, H);
+        state.hitPoints = [];
+
+        if (!state.currentScan || state.currentScan.points.length === 0) {
+          ctx.fillStyle = "#64748b";
+          ctx.font = "13px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("Waiting for EIS frequency sweep data...", W / 2, H / 2);
+          ctx.restore();
+          return;
+        }
+
+        if (state.activeTab === "nyquist") {
+          drawNyquist(ctx, W, H);
+        } else {
+          drawBode(ctx, W, H);
+        }
+        ctx.restore();
+      }
+
+      function drawNyquist(ctx, W, H) {
+        const pad = { top: 24, right: 28, bottom: 44, left: 60 };
+        const plotW = Math.max(40, W - pad.left - pad.right);
+        const plotH = Math.max(40, H - pad.top - pad.bottom);
+        const cur = state.currentScan;
+        const prev = state.showPrevScan ? state.previousScan : null;
+
+        // Determine axis bounds
+        let maxX = 1000;
+        let maxY = 500;
+        for (const p of cur.points) {
+          maxX = Math.max(maxX, p.zReal);
+          maxY = Math.max(maxY, p.zImag);
+        }
+        if (state.showRandlesFit && cur.rct > 0) {
+          maxX = Math.max(maxX, cur.rs + cur.rct);
+          maxY = Math.max(maxY, cur.rct / 2);
+        }
+        if (prev && prev.points) {
+          for (const p of prev.points) {
+            maxX = Math.max(maxX, p.zReal);
+            maxY = Math.max(maxY, p.zImag);
+          }
+        }
+        if (state.showAuthBand && maxX < 26000) {
+          maxX = Math.max(maxX, 26000);
+        }
+        maxX *= 1.12;
+        maxY = Math.max(maxY * 1.22, maxX * 0.38);
+
+        const mapX = x => pad.left + (x / maxX) * plotW;
+        const mapY = y => pad.top + plotH - (y / maxY) * plotH;
+
+        // 1. Authentic Reference Band (4 kΩ – 25 kΩ)
+        if (state.showAuthBand) {
+          const x1 = mapX(4000);
+          const x2 = Math.min(pad.left + plotW, mapX(25000));
+          if (x2 > x1) {
+            ctx.fillStyle = "rgba(16, 185, 129, 0.08)";
+            ctx.fillRect(x1, pad.top, x2 - x1, plotH);
+            ctx.strokeStyle = "rgba(16, 185, 129, 0.32)";
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(x1, pad.top); ctx.lineTo(x1, pad.top + plotH);
+            ctx.moveTo(x2, pad.top); ctx.lineTo(x2, pad.top + plotH);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = "rgba(52, 211, 153, 0.7)";
+            ctx.font = "600 10.5px ui-monospace, monospace";
+            ctx.textAlign = "left";
+            ctx.fillText("AUTH BAND (4k–25kΩ)", x1 + 6, pad.top + 14);
+          }
+        }
+
+        // 2. Gridlines & Ticks
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
+        ctx.lineWidth = 1;
+        ctx.font = "11px ui-monospace, monospace";
+        ctx.fillStyle = "#94a3b8";
+
+        const xTicks = 5;
+        for (let i = 0; i <= xTicks; i++) {
+          const val = (maxX / xTicks) * i;
+          const x = mapX(val);
+          ctx.beginPath();
+          ctx.moveTo(x, pad.top);
+          ctx.lineTo(x, pad.top + plotH);
+          ctx.stroke();
+          ctx.textAlign = "center";
+          ctx.fillText(formatOhms(val), x, pad.top + plotH + 18);
+        }
+
+        const yTicks = 4;
+        for (let i = 0; i <= yTicks; i++) {
+          const val = (maxY / yTicks) * i;
+          const y = mapY(val);
+          ctx.beginPath();
+          ctx.moveTo(pad.left, y);
+          ctx.lineTo(pad.left + plotW, y);
+          ctx.stroke();
+          ctx.textAlign = "right";
+          ctx.fillText(formatOhms(val), pad.left - 8, y + 4);
+        }
+
+        // Axis Labels
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = "600 11.5px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Z_real (Ω)", pad.left + plotW / 2, H - 8);
+        ctx.save();
+        ctx.translate(15, pad.top + plotH / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText("-Z_imag (Ω)", 0, 0);
+        ctx.restore();
+
+        // 3. Fitted Randles Semicircle Overlay (from Rs to Rs + Rct, radius Rct/2)
+        if (state.showRandlesFit && cur.rct > 0) {
+          const r = cur.rct / 2;
+          const cx = cur.rs + r;
+          ctx.strokeStyle = "rgba(16, 185, 129, 0.78)";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([6, 5]);
+          ctx.beginPath();
+          const steps = 64;
+          for (let i = 0; i <= steps; i++) {
+            const theta = Math.PI - (i / steps) * Math.PI; // left (Rs) to right (Rs+Rct)
+            const px = cx + r * Math.cos(theta);
+            const py = r * Math.sin(theta);
+            const sx = mapX(px);
+            const sy = mapY(py);
+            if (i === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // 4. Previous Scan (Ghosted)
+        if (prev && prev.points && prev.points.length > 0) {
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.42)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          prev.points.forEach((p, idx) => {
+            const sx = mapX(p.zReal);
+            const sy = mapY(p.zImag);
+            if (idx === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          });
+          ctx.stroke();
+
+          for (const p of prev.points) {
+            ctx.fillStyle = "rgba(148, 163, 184, 0.55)";
+            ctx.beginPath();
+            ctx.arc(mapX(p.zReal), mapY(p.zImag), 3.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // 5. Current Scan Curve & Points
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        cur.points.forEach((p, idx) => {
+          const sx = mapX(p.zReal);
+          const sy = mapY(p.zImag);
+          if (idx === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        });
+        ctx.stroke();
+
+        for (const p of cur.points) {
+          const sx = mapX(p.zReal);
+          const sy = mapY(p.zImag);
+
+          // Glow ring
+          ctx.fillStyle = "rgba(56, 189, 248, 0.25)";
+          ctx.beginPath();
+          ctx.arc(sx, sy, 8, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Point core
+          ctx.fillStyle = "#38bdf8";
+          ctx.strokeStyle = "#0b1120";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 4.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Frequency label
+          ctx.fillStyle = "#e2e8f0";
+          ctx.font = "600 10.5px ui-monospace, monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(`${p.freq}Hz`, sx, sy - 11);
+
+          state.hitPoints.push({ x: sx, y: sy, point: p });
+        }
+      }
+      function drawBode(ctx, W, H) {
+        const pad = { top: 24, right: 56, bottom: 44, left: 60 };
+        const plotW = Math.max(40, W - pad.left - pad.right);
+        const plotH = Math.max(40, H - pad.top - pad.bottom);
+        const cur = state.currentScan;
+        const pts = cur.points;
+
+        const freqs = pts.map(p => p.freq);
+        const minF = Math.min(...freqs);
+        const maxF = Math.max(...freqs, minF + 10);
+        const maxMag = Math.max(...pts.map(p => p.mag), 1000) * 1.15;
+        const minPhase = Math.min(...pts.map(p => p.phase), -45) * 1.15;
+
+        const mapX = f => pad.left + ((f - minF) / Math.max(1, maxF - minF)) * plotW;
+        const mapMagY = m => pad.top + plotH - (m / maxMag) * plotH;
+        const mapPhY = ph => pad.top + (ph / Math.min(-1, minPhase)) * plotH;
+
+        // Gridlines
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
+        ctx.lineWidth = 1;
+        ctx.font = "11px ui-monospace, monospace";
+
+        for (let i = 0; i <= 4; i++) {
+          const y = pad.top + (plotH / 4) * i;
+          ctx.beginPath();
+          ctx.moveTo(pad.left, y);
+          ctx.lineTo(pad.left + plotW, y);
+          ctx.stroke();
+
+          // Left Y: |Z|
+          const magVal = maxMag * (1 - i / 4);
+          ctx.fillStyle = "#38bdf8";
+          ctx.textAlign = "right";
+          ctx.fillText(formatOhms(magVal), pad.left - 8, y + 4);
+
+          // Right Y: Phase
+          const phVal = (minPhase / 4) * i;
+          ctx.fillStyle = "#f59e0b";
+          ctx.textAlign = "left";
+          ctx.fillText(phVal.toFixed(0) + "°", pad.left + plotW + 8, y + 4);
+        }
+
+        // X-axis frequency ticks
+        ctx.fillStyle = "#94a3b8";
+        ctx.textAlign = "center";
+        for (const p of pts) {
+          const x = mapX(p.freq);
+          ctx.beginPath();
+          ctx.moveTo(x, pad.top);
+          ctx.lineTo(x, pad.top + plotH);
+          ctx.stroke();
+          ctx.fillText(p.freq + "Hz", x, pad.top + plotH + 18);
+        }
+
+        // Axis labels
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = "600 11.5px sans-serif";
+        ctx.fillText("Frequency (Hz)", pad.left + plotW / 2, H - 8);
+
+        // Magnitude curve (Cyan)
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        pts.forEach((p, idx) => {
+          const x = mapX(p.freq);
+          const y = mapMagY(p.mag);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        // Phase curve (Amber)
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        pts.forEach((p, idx) => {
+          const x = mapX(p.freq);
+          const y = mapPhY(p.phase);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Points
+        for (const p of pts) {
+          const x = mapX(p.freq);
+          const yM = mapMagY(p.mag);
+          const yP = mapPhY(p.phase);
+
+          ctx.fillStyle = "#38bdf8";
+          ctx.beginPath();
+          ctx.arc(x, yM, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#f59e0b";
+          ctx.beginPath();
+          ctx.arc(x, yP, 4, 0, Math.PI * 2);
+          ctx.fill();
+
+          state.hitPoints.push({ x, y: yM, point: p });
+        }
+      }
+
+      // Hover Tooltip on Canvas
+      els.canvas.addEventListener("mousemove", (e) => {
+        const rect = els.canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+
+        let nearest = null;
+        let minDist = 22;
+        for (const hp of state.hitPoints) {
+          const d = Math.hypot(mx - hp.x, my - hp.y);
+          if (d < minDist) {
+            minDist = d;
+            nearest = hp;
+          }
+        }
+
+        if (nearest) {
+          const p = nearest.point;
+          els.canvasTooltip.style.display = "block";
+          els.canvasTooltip.innerHTML = `
+            <div style="color:#38bdf8; font-weight:700; margin-bottom:3px;">${p.freq} Hz</div>
+            <div>|Z|: ${p.mag.toFixed(1)} Ω</div>
+            <div>Phase: ${p.phase.toFixed(1)}°</div>
+            <div>Z_real: ${p.zReal.toFixed(1)} Ω</div>
+            <div>-Z_imag: ${p.zImag.toFixed(1)} Ω</div>
+          `;
+          const tipX = Math.min(rect.width - 170, Math.max(8, nearest.x + 12));
+          const tipY = Math.max(8, nearest.y - 78);
+          els.canvasTooltip.style.left = tipX + "px";
+          els.canvasTooltip.style.top = tipY + "px";
+        } else {
+          els.canvasTooltip.style.display = "none";
+        }
+      });
+
+      els.canvas.addEventListener("mouseleave", () => {
+        els.canvasTooltip.style.display = "none";
+      });
+
+      // -----------------------------------------------------------------------
+      // Web Serial API Connection Manager
+      // -----------------------------------------------------------------------
+      async function connectSerial() {
+        if (!("serial" in navigator)) {
+          els.serialNotice.classList.add("visible");
+          showToast("Web Serial not supported in this browser.");
+          return;
+        }
+
+        try {
+          const port = await navigator.serial.requestPort();
+          const baudRate = parseInt(els.baudSelect.value, 10) || 115200;
+          await port.open({ baudRate });
+          state.port = port;
+          state.keepReading = true;
+          state.lineBuffer = "";
+
+          // Stop live demo if running
+          if (els.liveDemoToggle.checked) {
+            els.liveDemoToggle.checked = false;
+            stopLiveDemo();
+          }
+
+          setSourceBadge("LIVE");
+          els.connectBtn.textContent = "Disconnect Serial";
+          els.connectBtn.classList.remove("btn-primary");
+          els.connectBtn.classList.add("btn-danger");
+          els.serialNotice.classList.remove("visible");
+          showToast(`Connected to USART1 @ ${baudRate} baud`);
+
+          readSerialLoop();
+        } catch (err) {
+          if (err && err.name === "NotFoundError") {
+            showToast("Serial port selection cancelled.");
+          } else {
+            els.serialNoticeText.innerHTML = `Could not open Web Serial port (${err.message || "restricted environment"}). Save this HTML file locally and open in Chrome/Edge, or use <strong>Paste EWsim Log</strong>.`;
+            els.serialNotice.classList.add("visible");
+          }
+        }
+      }
+
+      async function readSerialLoop() {
+        const decoder = new TextDecoderStream();
+        const inputDone = state.port.readable.pipeTo(decoder.writable);
+        state.reader = decoder.readable.getReader();
+
+        try {
+          while (state.keepReading) {
+            const { value, done } = await state.reader.read();
+            if (done) break;
+            if (value) {
+              state.lineBuffer += value;
+              const lines = state.lineBuffer.split("\n");
+              state.lineBuffer = lines.pop();
+              for (const line of lines) {
+                processSerialLine(line);
+              }
+            }
+          }
+        } catch (err) {
+          showToast("Serial stream interrupted: " + (err.message || "disconnected"));
+        } finally {
+          try { state.reader.releaseLock(); } catch (_) {}
+          try { await inputDone; } catch (_) {}
+        }
+      }
+
+      async function disconnectSerial() {
+        state.keepReading = false;
+        try {
+          if (state.reader) await state.reader.cancel();
+        } catch (_) {}
+        try {
+          if (state.port) await state.port.close();
+        } catch (_) {}
+        state.port = null;
+        state.reader = null;
+
+        els.connectBtn.innerHTML = `
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v6m0 8v6M4.93 4.93l4.24 4.24m5.66 5.66 4.24 4.24M2 12h6m8 0h6"/>
+          </svg>
+          Connect Serial`;
+        els.connectBtn.classList.remove("btn-danger");
+        els.connectBtn.classList.add("btn-primary");
+        showToast("Serial port disconnected.");
+      }
+
+      // -----------------------------------------------------------------------
+      // CSV Export
+      // -----------------------------------------------------------------------
+      function exportHistoryCsv() {
+        if (state.history.length === 0) {
+          showToast("No scans recorded to export.");
+          return;
+        }
+        const headers = [
+          "Timestamp", "Verdict", "Score_Pct", "EIS_Class", "OPT_Class",
+          "Z30_25C_Ohm", "Phase30_Deg", "Rs_Ohm", "Rct_Ohm", "Cdl", "Cdl_Unit",
+          "Wiper", "Rf_Ohm", "Temp_C", "Turb_Pct", "Dark_V",
+          "R_Trans_Pct", "G_Trans_Pct", "B_Trans_Pct", "R_Abs", "G_Abs", "B_Abs"
+        ];
+        const rows = state.history.map(s => [
+          s.timestamp, `"${s.verdict}"`, s.score, s.eisClass, s.optClass,
+          s.z30, s.phase30, s.rs, s.rct, s.cdl, s.cdlUnit,
+          s.wiper, s.rf, s.temp, s.turb, s.dark,
+          s.rTrans, s.gTrans, s.bTrans, s.rAbs, s.gAbs, s.bAbs
+        ].join(","));
+
+        const csv = [headers.join(","), ...rows].join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `spectrasense_scans_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`Exported ${state.history.length} scan(s) to CSV.`);
+      }
+
+      // -----------------------------------------------------------------------
+      // Live Demo Streamer
+      // -----------------------------------------------------------------------
+      function startLiveDemo() {
+        const keys = ["authentic", "diluted", "toxic", "spoof"];
+        stopLiveDemo();
+        state.demoTimer = setInterval(() => {
+          state.demoCycleIdx = (state.demoCycleIdx + 1) % keys.length;
+          const key = keys[state.demoCycleIdx];
+          highlightPresetBtn(key);
+          parseMultiLineText(DEMO_PRESETS[key], "DEMO");
+        }, 2500);
+        showToast("Live demo stream started (cycling every 2.5s).");
+      }
+
+      function stopLiveDemo() {
+        if (state.demoTimer) {
+          clearInterval(state.demoTimer);
+          state.demoTimer = null;
+        }
+      }
+
+      function highlightPresetBtn(key) {
+        document.querySelectorAll(".preset-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.preset === key);
+        });
+      }
+      // -----------------------------------------------------------------------
+      // LinkedIn HD Screenshot Generator (1600x900 Offscreen Canvas Renderer)
+      // -----------------------------------------------------------------------
+      function parsePresetBlockPure(text) {
+        const s = createEmptyScan();
+        let inTable = false;
+        for (const raw of text.split(/\r?\n/)) {
+          const line = raw.trim();
+          if (!line) continue;
+          if (line.startsWith("Temp=")) {
+            const tM = line.match(/Temp=([-\d.]+)/i);
+            const tbM = line.match(/Turb=([-\d.]+)/i);
+            const dM = line.match(/Dark=([-\d.]+)/i);
+            if (tM) s.temp = parseFloat(tM[1]);
+            if (tbM) s.turb = parseFloat(tbM[1]);
+            if (dM) s.dark = parseFloat(dM[1]);
+          } else if (line.startsWith("RGB Trans")) {
+            const tm = line.match(/RGB Trans\(%\):\s*R=([-\d.]+)\s+G=([-\d.]+)\s+B=([-\d.]+)/i);
+            const am = line.match(/Abs:\s*R=([-\d.]+)\s+G=([-\d.]+)\s+B=([-\d.]+)/i);
+            if (tm) {
+              s.rTrans = parseFloat(tm[1]);
+              s.gTrans = parseFloat(tm[2]);
+              s.bTrans = parseFloat(tm[3]);
+            }
+            if (am) {
+              s.rAbs = parseFloat(am[1]);
+              s.gAbs = parseFloat(am[2]);
+              s.bAbs = parseFloat(am[3]);
+            }
+          } else if (line.startsWith("Wiper=")) {
+            const wm = line.match(/Wiper=(\d+)\s*\/\s*255/i);
+            const rm = line.match(/Rf=([-\d.]+)/i);
+            if (wm) s.wiper = parseInt(wm[1], 10);
+            if (rm) s.rf = parseFloat(rm[1]);
+          } else if (/^Freq\s+\|Z\|/i.test(line)) {
+            inTable = true;
+          } else if (line.startsWith("Randles:")) {
+            inTable = false;
+            const rs = line.match(/Rs=([-\d.]+)/i);
+            const rct = line.match(/Rct=([-\d.]+)/i);
+            const cdl = line.match(/Cdl=([-\d.]+)\s*(pF|nF|uF|µF|F)/i);
+            const z30 = line.match(/\|Z30\|_25C=([-\d.]+)/i);
+            const ph = line.match(/Phase=([-\d.]+)/i);
+            if (rs) s.rs = parseFloat(rs[1]);
+            if (rct) s.rct = parseFloat(rct[1]);
+            if (cdl) { s.cdl = parseFloat(cdl[1]); s.cdlUnit = cdl[2]; }
+            if (z30) s.z30 = parseFloat(z30[1]);
+            if (ph) s.phase30 = parseFloat(ph[1]);
+          } else if (line.startsWith("Class:")) {
+            inTable = false;
+            const em = line.match(/EIS=([^\s]+)/i);
+            const om = line.match(/OPT=([^\s]+)/i);
+            const vm = line.match(/VERDICT:\s*([^|]+)/i);
+            const sm = line.match(/Score=([-\d.]+)/i);
+            if (em) s.eisClass = em[1].trim();
+            if (om) s.optClass = om[1].trim();
+            if (vm) s.verdict = vm[1].trim();
+            if (sm) s.score = parseFloat(sm[1]);
+          } else if (inTable) {
+            const c = line.split(/\s+/);
+            if (c.length >= 5 && !isNaN(parseFloat(c[0]))) {
+              s.points.push({
+                freq: parseFloat(c[0]),
+                mag: parseFloat(c[1]),
+                phase: parseFloat(c[2]),
+                zReal: parseFloat(c[3]),
+                zImag: parseFloat(c[4])
+              });
+            }
+          }
+        }
+        return s;
+      }
+
+      function rrect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function drawSlideShell(ctx, slideNum, subtitle) {
+        const W = 1600, H = 900;
+        ctx.fillStyle = "#0b1120";
+        ctx.fillRect(0, 0, W, H);
+
+        // Subtle radial glows
+        const g1 = ctx.createRadialGradient(240, 0, 10, 240, 0, 620);
+        g1.addColorStop(0, "rgba(56, 189, 248, 0.12)");
+        g1.addColorStop(1, "rgba(11, 17, 32, 0)");
+        ctx.fillStyle = g1;
+        ctx.fillRect(0, 0, W, H);
+
+        const g2 = ctx.createRadialGradient(1360, 120, 10, 1360, 120, 560);
+        g2.addColorStop(0, "rgba(16, 185, 129, 0.09)");
+        g2.addColorStop(1, "rgba(11, 17, 32, 0)");
+        ctx.fillStyle = g2;
+        ctx.fillRect(0, 0, W, H);
+
+        // Top header bar
+        rrect(ctx, 48, 30, 1504, 72, 16);
+        ctx.fillStyle = "#11192c";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(148,163,184,0.18)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Brand emblem
+        rrect(ctx, 68, 46, 40, 40, 10);
+        const lg = ctx.createLinearGradient(68, 46, 108, 86);
+        lg.addColorStop(0, "#0ea5e9");
+        lg.addColorStop(1, "#10b981");
+        ctx.fillStyle = lg;
+        ctx.fill();
+
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(74, 66); ctx.lineTo(80, 66); ctx.lineTo(84, 55);
+        ctx.lineTo(89, 77); ctx.lineTo(94, 61); ctx.lineTo(98, 66); ctx.lineTo(103, 66);
+        ctx.stroke();
+
+        ctx.fillStyle = "#f1f5f9";
+        ctx.font = "700 22px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("SpectraSense Lab", 122, 65);
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "500 13.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        ctx.fillText(subtitle, 122, 86);
+
+        // Bus badges on top right
+        const pills = [
+          { t: "I2C: PB6/PB7", bg: "rgba(56,189,248,0.14)", bd: "rgba(56,189,248,0.4)", fg: "#7dd3fc" },
+          { t: "DAC: 0x62", bg: "rgba(16,185,129,0.14)", bd: "rgba(16,185,129,0.4)", fg: "#6ee7b7" },
+          { t: "OLED: 0x3C", bg: "rgba(16,185,129,0.14)", bd: "rgba(16,185,129,0.4)", fg: "#6ee7b7" },
+          { t: `SLIDE ${slideNum}/4`, bg: "rgba(129,140,248,0.16)", bd: "rgba(129,140,248,0.45)", fg: "#c7d2fe" }
+        ];
+        let px = 1532;
+        ctx.font = "700 13px ui-monospace, SFMono-Regular, Menlo, monospace";
+        for (let i = pills.length - 1; i >= 0; i--) {
+          const p = pills[i];
+          const tw = ctx.measureText(p.t).width + 26;
+          px -= tw;
+          rrect(ctx, px, 51, tw, 30, 15);
+          ctx.fillStyle = p.bg; ctx.fill();
+          ctx.strokeStyle = p.bd; ctx.lineWidth = 1.2; ctx.stroke();
+          ctx.fillStyle = p.fg;
+          ctx.textAlign = "center";
+          ctx.fillText(p.t, px + tw / 2, 71);
+          px -= 10;
+        }
+
+        // Bottom signature strip
+        ctx.fillStyle = "#64748b";
+        ctx.font = "600 13px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.textAlign = "left";
+        ctx.fillText("STM32F103RE · MCP4725 DAC · ADS1115 16-bit ADC · MCP41010 AGC · SSD1306 OLED · Web Serial Dashboard", 52, 872);
+
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillText("SpectraSense Lab · Multi-Domain EIS + Optical Spectrometer", 1548, 872);
+      }
+
+      function drawVerdictBannerOnCanvas(ctx, x, y, w, h, scan) {
+        const tone = classifyVerdictTone(scan.verdict);
+        const accent = tone === "auth" ? "#10b981" : tone === "toxic" ? "#ef4444" : "#f59e0b";
+        const accentLight = tone === "auth" ? "#34d399" : tone === "toxic" ? "#f87171" : "#fbbf24";
+
+        rrect(ctx, x, y, w, h, 16);
+        ctx.fillStyle = "#11192c";
+        ctx.fill();
+
+        const bgGrad = ctx.createLinearGradient(x, y, x + w * 0.65, y);
+        bgGrad.addColorStop(0, tone === "auth" ? "rgba(16,185,129,0.22)" : tone === "toxic" ? "rgba(239,68,68,0.24)" : "rgba(245,158,11,0.22)");
+        bgGrad.addColorStop(1, "rgba(17,25,44,0)");
+        ctx.fillStyle = bgGrad;
+        ctx.fill();
+
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        // LED cluster box
+        rrect(ctx, x + 22, y + 18, 126, h - 36, 12);
+        ctx.fillStyle = "rgba(11,17,32,0.78)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(148,163,184,0.16)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        const leds = [
+          { cx: x + 52, on: tone === "auth", col: "#10b981" },
+          { cx: x + 85, on: tone === "warn", col: "#f59e0b" },
+          { cx: x + 118, on: tone === "toxic", col: "#ef4444" }
+        ];
+        for (const ld of leds) {
+          if (ld.on) {
+            ctx.save();
+            ctx.shadowColor = ld.col;
+            ctx.shadowBlur = 18;
+            ctx.fillStyle = ld.col;
+            ctx.beginPath();
+            ctx.arc(ld.cx, y + 44, 10, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          } else {
+            ctx.fillStyle = "#1e293b";
+            ctx.strokeStyle = "#334155";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(ld.cx, y + 44, 9, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+        ctx.fillStyle = "#64748b";
+        ctx.font = "700 11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("STM32 LEDs", x + 85, y + h - 26);
+
+        // Verdict Title
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "700 12px sans-serif";
+        ctx.fillText("MULTI-DOMAIN FUSION VERDICT", x + 172, y + 32);
+
+        ctx.fillStyle = accentLight;
+        ctx.font = "800 34px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        ctx.fillText(scan.verdict, x + 172, y + 70);
+
+        // Domain Pills
+        const agree = scan.eisClass.toUpperCase() === scan.optClass.toUpperCase();
+        const tags = [
+          { t: `EIS: ${scan.eisClass}`, ok: scan.eisClass === "AUTH", err: scan.eisClass === "TOXIC" },
+          { t: `OPT: ${scan.optClass}`, ok: scan.optClass === "AUTH", err: scan.optClass === "TOXIC" },
+          { t: agree ? "DOMAINS AGREE" : "DOMAIN MISMATCH", ok: agree, err: false }
+        ];
+        let tx = x + 172;
+        ctx.font = "700 12px ui-monospace, monospace";
+        for (const tg of tags) {
+          const tw = ctx.measureText(tg.t).width + 22;
+          rrect(ctx, tx, y + 80, tw, 22, 11);
+          ctx.fillStyle = tg.ok ? "rgba(16,185,129,0.16)" : tg.err ? "rgba(239,68,68,0.18)" : "rgba(245,158,11,0.16)";
+          ctx.fill();
+          ctx.strokeStyle = tg.ok ? "rgba(16,185,129,0.45)" : tg.err ? "rgba(239,68,68,0.5)" : "rgba(245,158,11,0.45)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = tg.ok ? "#6ee7b7" : tg.err ? "#fca5a5" : "#fcd34d";
+          ctx.textAlign = "center";
+          ctx.fillText(tg.t, tx + tw / 2, y + 95);
+          tx += tw + 10;
+        }
+
+        // Circular Score Gauge on Right
+        const gx = x + w - 195;
+        const gy = y + h / 2;
+        ctx.beginPath();
+        ctx.arc(gx, gy, 36, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(148,163,184,0.18)";
+        ctx.lineWidth = 8;
+        ctx.stroke();
+
+        const pct = Math.max(0, Math.min(100, scan.score)) / 100;
+        ctx.beginPath();
+        ctx.arc(gx, gy, 36, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 8;
+        ctx.lineCap = "round";
+        ctx.stroke();
+        ctx.lineCap = "butt";
+
+        ctx.fillStyle = "#f1f5f9";
+        ctx.font = "800 20px ui-monospace, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(`${Math.round(scan.score)}%`, gx, gy + 7);
+
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = "700 13px sans-serif";
+        ctx.fillText("AUTHENTICITY", gx + 48, gy - 4);
+        ctx.fillStyle = "#64748b";
+        ctx.font = "500 12.5px sans-serif";
+        ctx.fillText("Fusion Score", gx + 48, gy + 16);
+      }
+
+      function drawNyquistPanelOnCanvas(ctx, x, y, w, h, scan, title, showBand, extraScans) {
+        rrect(ctx, x, y, w, h, 16);
+        ctx.fillStyle = "#11192c";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(148,163,184,0.16)";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        ctx.fillStyle = "#f1f5f9";
+        ctx.font = "700 16px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(title, x + 20, y + 32);
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "500 12.5px sans-serif";
+        ctx.fillText("Z_real (Ω) vs -Z_imag (Ω) · Fitted Randles Semicircle Overlay", x + 20, y + 52);
+
+        const px = x + 20, py = y + 68, pw = w - 40, ph = h - 88;
+        rrect(ctx, px, py, pw, ph, 12);
+        ctx.fillStyle = "#0b1120";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(148,163,184,0.14)";
+        ctx.stroke();
+
+        const pad = { top: 28, right: 28, bottom: 44, left: 62 };
+        const plotW = pw - pad.left - pad.right;
+        const plotH = ph - pad.top - pad.bottom;
+
+        const seriesList = extraScans || [{ scan, color: "#38bdf8", label: "Current Scan" }];
+        let maxX = showBand ? 26000 : 2000;
+        let maxY = 800;
+        for (const ser of seriesList) {
+          for (const p of ser.scan.points) {
+            maxX = Math.max(maxX, p.zReal);
+            maxY = Math.max(maxY, p.zImag);
+          }
+          if (ser.scan.rct > 0) {
+            maxX = Math.max(maxX, ser.scan.rs + ser.scan.rct);
+            maxY = Math.max(maxY, ser.scan.rct / 2);
+          }
+        }
+        maxX *= 1.12;
+        maxY = Math.max(maxY * 1.24, maxX * 0.36);
+
+        const mapX = v => px + pad.left + (v / maxX) * plotW;
+        const mapY = v => py + pad.top + plotH - (v / maxY) * plotH;
+
+        // Authentic reference band
+        if (showBand) {
+          const bx1 = mapX(4000);
+          const bx2 = Math.min(px + pad.left + plotW, mapX(25000));
+          if (bx2 > bx1) {
+            ctx.fillStyle = "rgba(16, 185, 129, 0.10)";
+            ctx.fillRect(bx1, py + pad.top, bx2 - bx1, plotH);
+            ctx.strokeStyle = "rgba(16, 185, 129, 0.38)";
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.moveTo(bx1, py + pad.top); ctx.lineTo(bx1, py + pad.top + plotH);
+            ctx.moveTo(bx2, py + pad.top); ctx.lineTo(bx2, py + pad.top + plotH);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = "rgba(52, 211, 153, 0.85)";
+            ctx.font = "700 11.5px ui-monospace, monospace";
+            ctx.textAlign = "left";
+            ctx.fillText("AUTH BAND (4k–25kΩ)", bx1 + 8, py + pad.top + 18);
+          }
+        }
+
+        // Grid & ticks
+        ctx.strokeStyle = "rgba(148,163,184,0.12)";
+        ctx.lineWidth = 1;
+        ctx.font = "12px ui-monospace, monospace";
+        ctx.fillStyle = "#94a3b8";
+
+        for (let i = 0; i <= 5; i++) {
+          const v = (maxX / 5) * i;
+          const gx = mapX(v);
+          ctx.beginPath(); ctx.moveTo(gx, py + pad.top); ctx.lineTo(gx, py + pad.top + plotH);
+          ctx.stroke();
+          ctx.textAlign = "center";
+          ctx.fillText(formatOhms(v), gx, py + pad.top + plotH + 20);
+        }
+
+        for (let i = 0; i <= 4; i++) {
+          const v = (maxY / 4) * i;
+          const gy = mapY(v);
+          ctx.beginPath(); ctx.moveTo(px + pad.left, gy); ctx.lineTo(px + pad.left + plotW, gy);
+          ctx.stroke();
+          ctx.textAlign = "right";
+          ctx.fillText(formatOhms(v), px + pad.left - 10, gy + 4);
+        }
+
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = "600 12.5px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Z_real (Ω)", px + pad.left + plotW / 2, py + ph - 8);
+        ctx.save();
+        ctx.translate(px + 18, py + pad.top + plotH / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText("-Z_imag (Ω)", 0, 0);
+        ctx.restore();
+
+        // Plot each series
+        for (const ser of seriesList) {
+          const sc = ser.scan;
+
+          // Dashed Randles semicircle
+          if (sc.rct > 0) {
+            const rad = sc.rct / 2;
+            const cx = sc.rs + rad;
+            ctx.strokeStyle = extraScans ? ser.color : "rgba(16,185,129,0.85)";
+            ctx.globalAlpha = extraScans ? 0.55 : 1;
+            ctx.lineWidth = 2;
+            ctx.setLineDash([6, 5]);
+            ctx.beginPath();
+            for (let i = 0; i <= 64; i++) {
+              const th = Math.PI - (i / 64) * Math.PI;
+              const sx = mapX(cx + rad * Math.cos(th));
+              const sy = mapY(rad * Math.sin(th));
+              if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.globalAlpha = 1;
+          }
+
+          // Measured polyline
+          ctx.strokeStyle = ser.color;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          sc.points.forEach((p, idx) => {
+            const sx = mapX(p.zReal), sy = mapY(p.zImag);
+            if (idx === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+          });
+          ctx.stroke();
+
+          // Nodes
+          for (const p of sc.points) {
+            const sx = mapX(p.zReal), sy = mapY(p.zImag);
+            ctx.fillStyle = ser.color;
+            ctx.beginPath(); ctx.arc(sx, sy, 5.5, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "#0b1120"; ctx.lineWidth = 2; ctx.stroke();
+            if (!extraScans) {
+              ctx.fillStyle = "#e2e8f0";
+              ctx.font = "700 11.5px ui-monospace, monospace";
+              ctx.textAlign = "center";
+              ctx.fillText(`${p.freq}Hz`, sx, sy - 12);
+            }
+          }
+        }
+      }
+
+      function drawMetricBox(ctx, x, y, w, h, label, value, unit, accent) {
+        rrect(ctx, x, y, w, h, 10);
+        ctx.fillStyle = "#0e1526";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(148,163,184,0.14)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "600 12px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(label, x + 14, y + 24);
+
+        ctx.fillStyle = accent || "#f1f5f9";
+        ctx.font = "700 22px ui-monospace, monospace";
+        ctx.fillText(value, x + 14, y + 54);
+
+        const vw = ctx.measureText(value).width;
+        ctx.fillStyle = "#64748b";
+        ctx.font = "600 13px ui-monospace, monospace";
+        ctx.fillText(" " + unit, x + 14 + vw, y + 54);
+      }
+
+      function drawOpticalPanelOnCanvas(ctx, x, y, w, h, scan) {
+        rrect(ctx, x, y, w, h, 16);
+        ctx.fillStyle = "#11192c";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(148,163,184,0.16)";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        ctx.fillStyle = "#f1f5f9";
+        ctx.font = "700 15.5px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("OPTICAL TRANSMITTANCE & TURBIDITY", x + 20, y + 32);
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "600 12.5px ui-monospace, monospace";
+        ctx.textAlign = "right";
+        ctx.fillText(`Dark: ${scan.dark.toFixed(2)}V · Temp: ${scan.temp.toFixed(1)}°C`, x + w - 20, y + 32);
+
+        const bars = [
+          { lbl: "RED", val: scan.rTrans, abs: scan.rAbs, col: "#ef4444" },
+          { lbl: "GREEN", val: scan.gTrans, abs: scan.gAbs, col: "#10b981" },
+          { lbl: "BLUE", val: scan.bTrans, abs: scan.bAbs, col: "#3b82f6" }
+        ];
+        bars.forEach((b, i) => {
+          const by = y + 60 + i * 44;
+          ctx.fillStyle = "#cbd5e1";
+          ctx.font = "700 12.5px ui-monospace, monospace";
+          ctx.textAlign = "left";
+          ctx.fillText(b.lbl, x + 20, by + 13);
+
+          const trackX = x + 90, trackW = w - 235;
+          rrect(ctx, trackX, by + 2, trackW, 14, 7);
+          ctx.fillStyle = "rgba(148,163,184,0.15)";
+          ctx.fill();
+
+          const fw = Math.max(8, (Math.min(100, b.val) / 100) * trackW);
+          rrect(ctx, trackX, by + 2, fw, 14, 7);
+          ctx.fillStyle = b.col;
+          ctx.fill();
+
+          ctx.fillStyle = "#f1f5f9";
+          ctx.textAlign = "right";
+          ctx.fillText(`${b.val.toFixed(1)}% · A:${b.abs.toFixed(2)}`, x + w - 20, by + 13);
+        });
+
+        // Turbidity gauge with 60% TOXIC marker
+        const ty = y + 204;
+        rrect(ctx, x + 20, ty, w - 40, h - 222, 12);
+        ctx.fillStyle = "#0e1526";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(148,163,184,0.14)";
+        ctx.stroke();
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "700 13px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("TURBIDITY (PA1)", x + 36, ty + 28);
+
+        const tColor = scan.turb >= 60 ? "#f87171" : scan.turb >= 45 ? "#fbbf24" : "#34d399";
+        ctx.fillStyle = tColor;
+        ctx.font = "800 16px ui-monospace, monospace";
+        ctx.textAlign = "right";
+        ctx.fillText(`${scan.turb.toFixed(1)}%`, x + w - 36, ty + 28);
+
+        const bx = x + 36, bw = w - 72, barY = ty + 52;
+        rrect(ctx, bx, barY, bw, 16, 8);
+        ctx.fillStyle = "rgba(148,163,184,0.16)";
+        ctx.fill();
+
+        const tfw = Math.max(8, (Math.min(100, scan.turb) / 100) * bw);
+        rrect(ctx, bx, barY, tfw, 16, 8);
+        ctx.fillStyle = tColor;
+        ctx.fill();
+
+        const mx = bx + 0.6 * bw;
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(mx, barY - 6); ctx.lineTo(mx, barY + 22); ctx.stroke();
+
+        ctx.fillStyle = "#fca5a5";
+        ctx.font = "700 11px ui-monospace, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("60% TOXIC LIMIT", mx, barY - 10);
+      }
+      function renderSlideSingle(scan, slideNum, subtitle) {
+        const c = document.createElement("canvas");
+        c.width = 1600;
+        c.height = 900;
+        const ctx = c.getContext("2d");
+
+        drawSlideShell(ctx, slideNum, subtitle);
+        drawVerdictBannerOnCanvas(ctx, 48, 118, 1504, 116, scan);
+        drawNyquistPanelOnCanvas(ctx, 48, 250, 886, 594, scan, "NYQUIST IMPEDANCE PLOT", true, null);
+
+        // Right top: Randles 6-card panel
+        rrect(ctx, 952, 250, 600, 274, 16);
+        ctx.fillStyle = "#11192c"; ctx.fill();
+        ctx.strokeStyle = "rgba(148,163,184,0.16)"; ctx.lineWidth = 1.2; ctx.stroke();
+
+        ctx.fillStyle = "#f1f5f9";
+        ctx.font = "700 15.5px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("RANDLES CIRCUIT & AUTO-GAIN (25°C NORM)", 972, 282);
+
+        const cw = 178, ch = 74;
+        drawMetricBox(ctx, 972, 298, cw, ch, "Solution Res (Rs)", Math.round(scan.rs).toLocaleString(), "Ω");
+        drawMetricBox(ctx, 1162, 298, cw, ch, "Charge Xfer (Rct)", Math.round(scan.rct).toLocaleString(), "Ω");
+        drawMetricBox(ctx, 1352, 298, cw, ch, "Double Layer (Cdl)", scan.cdl.toFixed(1), scan.cdlUnit);
+        drawMetricBox(ctx, 972, 384, cw, ch, "|Z30|_25C", scan.z30.toFixed(1), "Ω", "#38bdf8");
+        drawMetricBox(ctx, 1162, 384, cw, ch, "Phase @ 30 Hz", scan.phase30.toFixed(1), "°");
+        drawMetricBox(ctx, 1352, 384, cw, ch, "PGA Rf (MCP41010)", Math.round(scan.rf).toLocaleString(), "Ω");
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "600 12.5px ui-monospace, monospace";
+        ctx.fillText(`MCP41010 Wiper: ${scan.wiper}/255 (${((scan.wiper / 255) * 100).toFixed(1)}%) · 4-Freq Quadrature DFT`, 972, 496);
+
+        // Right bottom: Optical & Turbidity
+        drawOpticalPanelOnCanvas(ctx, 952, 540, 600, 304, scan);
+        return c.toDataURL("image/png");
+      }
+
+      function renderSlideSpoofComparison(authScan, spoofScan) {
+        const c = document.createElement("canvas");
+        c.width = 1600;
+        c.height = 900;
+        const ctx = c.getContext("2d");
+
+        drawSlideShell(ctx, 2, "Why Multi-Domain Fusion Beats Single-Sensor Testers (SW1 Authentic vs. Spoof Catch)");
+
+        const drawCol = (x, scan, header, borderCol, titleCol) => {
+          rrect(ctx, x, 122, 740, 650, 18);
+          ctx.fillStyle = "#11192c"; ctx.fill();
+          ctx.strokeStyle = borderCol; ctx.lineWidth = 2; ctx.stroke();
+
+          ctx.fillStyle = titleCol;
+          ctx.font = "800 22px sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText(header, x + 26, 162);
+
+          ctx.fillStyle = "#94a3b8";
+          ctx.font = "600 13.5px ui-monospace, monospace";
+          ctx.fillText(`EIS: ${scan.eisClass} | OPT: ${scan.optClass} | Score: ${Math.round(scan.score)}%`, x + 26, 188);
+
+          drawMetricBox(ctx, x + 26, 208, 220, 74, "|Z30|_25C (EIS)", (scan.z30 / 1000).toFixed(2), "kΩ", "#38bdf8");
+          drawMetricBox(ctx, x + 260, 208, 220, 74, "Turbidity (PA1)", scan.turb.toFixed(1), "%", scan.turb >= 60 ? "#f87171" : "#34d399");
+          drawMetricBox(ctx, x + 494, 208, 220, 74, "Cdl (Randles)", scan.cdl.toFixed(1), scan.cdlUnit);
+
+          drawNyquistPanelOnCanvas(ctx, x + 26, 298, 688, 336, scan, "NYQUIST SIGNATURE", true, null);
+
+          // Verdict strip inside column
+          rrect(ctx, x + 26, 652, 688, 96, 14);
+          ctx.fillStyle = scan.verdict.includes("AUTH") ? "rgba(16,185,129,0.16)" : "rgba(245,158,11,0.18)";
+          ctx.fill();
+          ctx.strokeStyle = borderCol; ctx.lineWidth = 1.5; ctx.stroke();
+
+          ctx.fillStyle = titleCol;
+          ctx.font = "800 26px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(scan.verdict, x + 370, 700);
+
+          ctx.fillStyle = "#cbd5e1";
+          ctx.font = "500 13.5px sans-serif";
+          ctx.fillText(
+            scan.verdict.includes("AUTH")
+              ? "Impedance (12.0 kΩ) + Optics (Turb 38%) agree -> Green LED (PC4)"
+              : "Impedance passes (12.0 kΩ), but Turbidity (65.1% > 60%) fails -> Yellow LED (PC5)",
+            x + 370,
+            730
+          );
+        };
+
+        drawCol(48, authScan, "CASE A: AUTHENTIC SAMPLE (SW1)", "rgba(16,185,129,0.55)", "#34d399");
+        drawCol(812, spoofScan, "CASE B: SPOOF / DOMAIN MISMATCH", "rgba(245,158,11,0.65)", "#fbbf24");
+
+        // Bottom insight strip
+        rrect(ctx, 48, 788, 1504, 56, 12);
+        ctx.fillStyle = "rgba(56,189,248,0.12)"; ctx.fill();
+        ctx.strokeStyle = "rgba(56,189,248,0.35)"; ctx.lineWidth = 1.2; ctx.stroke();
+
+        ctx.fillStyle = "#e0f2fe";
+        ctx.font = "700 16px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Key Takeaway: Fusing EIS Impedance + 3-Wavelength Optics + Turbidity eliminates single-sensor spoofing and false passes.", 800, 822);
+
+        return c.toDataURL("image/png");
+      }
+
+      function renderSlideMultiOverlay(authScan, dilScan, toxScan) {
+        const c = document.createElement("canvas");
+        c.width = 1600;
+        c.height = 900;
+        const ctx = c.getContext("2d");
+
+        drawSlideShell(ctx, 4, "Full 3-Cell EIS Verification Matrix — Authentic (SW1) vs. Diluted (SW2) vs. Toxic (SW3)");
+
+        drawNyquistPanelOnCanvas(
+          ctx, 48, 122, 980, 718, authScan,
+          "OVERLAY NYQUIST CURVES — ALL 3 LIQUID STATES", true,
+          [
+            { scan: dilScan, color: "#f59e0b", label: "Diluted (SW2)" },
+            { scan: authScan, color: "#10b981", label: "Authentic (SW1)" },
+            { scan: toxScan, color: "#ef4444", label: "Toxic (SW3)" }
+          ]
+        );
+
+        // Right summary cards for all 3 cells
+        const cards = [
+          { title: "SW1 · AUTHENTIC LIQUID", scan: authScan, col: "#10b981", light: "#34d399", desc: "2.2k + 10k || 100nF · Green LED" },
+          { title: "SW2 · DILUTED / WATERED", scan: dilScan, col: "#f59e0b", light: "#fbbf24", desc: "12k + 47k || 22nF · Yellow LED" },
+          { title: "SW3 · TOXIC ADULTERANT", scan: toxScan, col: "#ef4444", light: "#f87171", desc: "470 + 2.2k || 2.2µF · Red LED" }
+        ];
+
+        cards.forEach((item, idx) => {
+          const y = 122 + idx * 244;
+          rrect(ctx, 1048, y, 504, 228, 16);
+          ctx.fillStyle = "#11192c"; ctx.fill();
+          ctx.strokeStyle = item.col; ctx.lineWidth = 1.6; ctx.stroke();
+
+          ctx.fillStyle = item.light;
+          ctx.font = "800 18px sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText(item.title, 1070, y + 36);
+
+          ctx.fillStyle = "#94a3b8";
+          ctx.font = "600 12.5px ui-monospace, monospace";
+          ctx.fillText(item.desc, 1070, y + 58);
+
+          drawMetricBox(ctx, 1070, y + 74, 148, 68, "|Z30|_25C", (item.scan.z30 / 1000).toFixed(2), "kΩ", item.light);
+          drawMetricBox(ctx, 1226, y + 74, 148, 68, "Turbidity", item.scan.turb.toFixed(1), "%");
+          drawMetricBox(ctx, 1382, y + 74, 148, 68, "Score", Math.round(item.scan.score).toString(), "%", item.light);
+
+          ctx.fillStyle = "#cbd5e1";
+          ctx.font = "600 13px ui-monospace, monospace";
+          ctx.fillText(
+            `Randles Fit: Rs=${Math.round(item.scan.rs)}Ω · Rct=${Math.round(item.scan.rct)}Ω · Cdl=${item.scan.cdl.toFixed(0)}${item.scan.cdlUnit}`,
+            1070,
+            y + 174
+          );
+
+          ctx.fillStyle = "#64748b";
+          ctx.fillText(
+            `RGB Trans: R=${item.scan.rTrans.toFixed(0)}% G=${item.scan.gTrans.toFixed(0)}% B=${item.scan.bTrans.toFixed(0)}% · Wiper=${item.scan.wiper}/255`,
+            1070,
+            y + 200
+          );
+        });
+
+        return c.toDataURL("image/png");
+      }
+
+      let generatedSlides = [];
+
+      function downloadDataUrl(dataUrl, filename) {
+        const a = document.createElement("a");
+        a.href = dataUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+
+      function openLinkedInStudio() {
+        const authScan = (state.currentScan && classifyVerdictTone(state.currentScan.verdict) === "auth")
+          ? state.currentScan
+          : parsePresetBlockPure(DEMO_PRESETS.authentic);
+        const dilScan = parsePresetBlockPure(DEMO_PRESETS.diluted);
+        const toxScan = parsePresetBlockPure(DEMO_PRESETS.toxic);
+        const spoofScan = parsePresetBlockPure(DEMO_PRESETS.spoof);
+
+        generatedSlides = [
+          {
+            title: "Slide 1 — Hero Dashboard (Authentic SW1)",
+            desc: "Nyquist semicircle, Randles fit & optical telemetry",
+            filename: "SpectraSense_Slide1_Authentic_Hero.png",
+            url: renderSlideSingle(authScan, 1, "STM32F103RE Multi-Domain EIS + Optical Liquid Spectrometer")
+          },
+          {
+            title: "Slide 2 — Authentic vs. Spoof Catch",
+            desc: "Side-by-side proof of multi-domain mismatch detection",
+            filename: "SpectraSense_Slide2_Spoof_Comparison.png",
+            url: renderSlideSpoofComparison(authScan, spoofScan)
+          },
+          {
+            title: "Slide 3 — Toxic Adulterant Alert (SW3)",
+            desc: "Low-impedance collapse + 78% turbidity alert",
+            filename: "SpectraSense_Slide3_Toxic_Detection.png",
+            url: renderSlideSingle(toxScan, 3, "Safety-First Toxic Adulterant Detection (SW3 Low-Impedance Cell)")
+          },
+          {
+            title: "Slide 4 — All 3 Cells Nyquist Overlay",
+            desc: "Authentic (12kΩ) vs. Diluted (58kΩ) vs. Toxic (2.6kΩ)",
+            filename: "SpectraSense_Slide4_3Cell_Overlay.png",
+            url: renderSlideMultiOverlay(authScan, dilScan, toxScan)
+          }
+        ];
+
+        els.slidesGrid.innerHTML = "";
+        generatedSlides.forEach(sl => {
+          const card = document.createElement("div");
+          card.className = "slide-card";
+          card.innerHTML = `
+            <img class="slide-preview" src="${sl.url}" alt="${sl.title}" />
+            <div class="slide-footer">
+              <div class="slide-meta">
+                <strong>${sl.title}</strong>
+                <span>${sl.desc}</span>
+              </div>
+              <button class="btn btn-sm btn-emerald" type="button">Download PNG</button>
+            </div>
+          `;
+          card.querySelector("button").addEventListener("click", () => {
+            downloadDataUrl(sl.url, sl.filename);
+            showToast("Downloaded " + sl.filename);
+          });
+          els.slidesGrid.appendChild(card);
+        });
+
+        els.slidesModal.classList.add("open");
+      }
+
+      // -----------------------------------------------------------------------
+      // Event Listeners
+      // -----------------------------------------------------------------------
+      els.connectBtn.addEventListener("click", () => {
+        if (state.port) disconnectSerial();
+        else connectSerial();
+      });
+
+      els.dismissNoticeBtn.addEventListener("click", () => {
+        els.serialNotice.classList.remove("visible");
+      });
+
+      els.exportCsvBtn.addEventListener("click", exportHistoryCsv);
+
+      // Paste Modal
+      els.pasteLogBtn.addEventListener("click", () => {
+        els.pasteModal.classList.add("open");
+        els.pasteTextarea.focus();
+      });
+
+      const closeModal = () => els.pasteModal.classList.remove("open");
+      els.closeModalBtn.addEventListener("click", closeModal);
+      els.cancelPasteBtn.addEventListener("click", closeModal);
+      els.pasteModal.addEventListener("click", (e) => {
+        if (e.target === els.pasteModal) closeModal();
+      });
+
+      els.parsePasteBtn.addEventListener("click", () => {
+        const text = els.pasteTextarea.value.trim();
+        if (!text) {
+          showToast("Paste your EWsim serial log first.");
+          return;
+        }
+        if (els.liveDemoToggle.checked) {
+          els.liveDemoToggle.checked = false;
+          stopLiveDemo();
+        }
+        parseMultiLineText(text, "PASTE");
+        closeModal();
+        showToast("Parsed EWsim log successfully.");
+      });
+
+      // Demo Presets
+      document.querySelectorAll(".preset-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const key = btn.dataset.preset;
+          highlightPresetBtn(key);
+          parseMultiLineText(DEMO_PRESETS[key], "DEMO");
+        });
+      });
+
+      els.liveDemoToggle.addEventListener("change", () => {
+        if (els.liveDemoToggle.checked) startLiveDemo();
+        else {
+          stopLiveDemo();
+          showToast("Live demo stream paused.");
+        }
+      });
+
+      // Chart Tabs & Toggles
+      els.tabNyquist.addEventListener("click", () => {
+        state.activeTab = "nyquist";
+        els.tabNyquist.classList.add("active");
+        els.tabBode.classList.remove("active");
+        els.chartTitle.textContent = "Nyquist Impedance Plot";
+        els.chartSubtitle.textContent = "Z_real (Ω) vs -Z_imag (Ω) with Fitted Randles Semicircle Overlay";
+        els.canvasLegend.style.display = "flex";
+        drawChart();
+      });
+
+      els.tabBode.addEventListener("click", () => {
+        state.activeTab = "bode";
+        els.tabBode.classList.add("active");
+        els.tabNyquist.classList.remove("active");
+        els.chartTitle.textContent = "Bode Magnitude & Phase Plot";
+        els.chartSubtitle.textContent = "|Z| (Ω, cyan) and Phase (°, amber dashed) vs Frequency (Hz)";
+        els.canvasLegend.style.display = "none";
+        drawChart();
+      });
+
+      els.toggleAuthBand.addEventListener("change", () => {
+        state.showAuthBand = els.toggleAuthBand.checked;
+        drawChart();
+      });
+
+      els.togglePrevScan.addEventListener("change", () => {
+        state.showPrevScan = els.togglePrevScan.checked;
+        drawChart();
+      });
+
+      els.toggleRandlesFit.addEventListener("change", () => {
+        state.showRandlesFit = els.toggleRandlesFit.checked;
+        drawChart();
+      });
+
+      // Terminal & History Clear
+      els.clearTermBtn.addEventListener("click", () => {
+        els.terminalBox.innerHTML = "";
+        state.termLines = 0;
+        state.termBytes = 0;
+        els.termStats.textContent = "0 lines · 0 bytes";
+      });
+
+      els.clearHistoryBtn.addEventListener("click", () => {
+        state.history = state.currentScan ? [state.currentScan] : [];
+        state.previousScan = null;
+        state.activeHistoryIndex = state.history.length ? 0 : -1;
+        renderHistory();
+        drawChart();
+      });
+
+      // LinkedIn Screenshot Studio Events
+      els.linkedinBtn.addEventListener("click", openLinkedInStudio);
+      els.closeSlidesModalBtn.addEventListener("click", () => els.slidesModal.classList.remove("open"));
+      els.slidesModal.addEventListener("click", (e) => {
+        if (e.target === els.slidesModal) els.slidesModal.classList.remove("open");
+      });
+      els.downloadAllSlidesBtn.addEventListener("click", () => {
+        generatedSlides.forEach((sl, idx) => {
+          setTimeout(() => downloadDataUrl(sl.url, sl.filename), idx * 280);
+        });
+        showToast("Downloading all 4 LinkedIn PNG slides...");
+      });
+
+      // Responsive Canvas Resize
+      window.addEventListener("resize", resizeCanvas);
+      if ("ResizeObserver" in window) {
+        new ResizeObserver(resizeCanvas).observe(els.canvasContainer);
+      }
+
+      // -----------------------------------------------------------------------
+      // Initial Boot
+      // -----------------------------------------------------------------------
+      window.onload = function () {
+        if (!("serial" in navigator)) {
+          els.serialNotice.classList.add("visible");
+        }
+        resizeCanvas();
+        // Load Authentic (SW1) preset on initial open
+        parseMultiLineText(DEMO_PRESETS.authentic, "DEMO");
+      };
+    })();
+  </script>
+</body>
+</html>
