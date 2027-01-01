@@ -2,7 +2,7 @@
  * ============================================================================
  * SpectraSense Lab — Interactive OLED Multi-Domain Spectrometer Firmware
  * Target: STM32F103RET6 (EWsim & Physical Blue Pill / Nucleo-F103RB)
- * Zero-libm build (no -lm linker flag required)
+ * Zero-libm build (no -lm linker flag required) — Fast-Timing Edition
  * ============================================================================
  * Pinout:
  *   I2C1   : PB6 = SCL, PB7 = SDA (MCP4725, ADS1115, SSD1306 @ 0x3C)
@@ -34,8 +34,8 @@
 #define PI_F                 3.14159265358979323846f
 #define I2C_CLOCK_HZ         400000U
 
-/* Timing: 220 ms for fast EWsim response; raise to 2000U on physical STM32 */
-#define PAGE_DWELL_MS        220U
+/* Timing: 60 ms for fast EWsim response; raise to 2000U on physical STM32 */
+#define PAGE_DWELL_MS        60U
 
 /* Default 7-bit I2C addresses (auto-probed on boot) */
 #define MCP4725_ADDR_DEF     0x62U
@@ -518,7 +518,7 @@ static void I2C1_Init(void)
 {
     __HAL_RCC_I2C1_CLK_ENABLE();
     __HAL_RCC_I2C1_FORCE_RESET();
-    HAL_Delay(2);
+    HAL_Delay(1);
     __HAL_RCC_I2C1_RELEASE_RESET();
 
     hi2c1.Instance             = I2C1;
@@ -571,13 +571,13 @@ static void mcp41010_set_wiper(uint8_t wiper)
 {
     uint16_t frame = (0x11U << 8) | wiper;
     HAL_GPIO_WritePin(POT_CS_PORT, POT_CS_PIN, GPIO_PIN_RESET);
-    delay_us(2);
+    delay_us(1);
     for (int bit = 15; bit >= 0; bit--) {
         HAL_GPIO_WritePin(POT_SDI_PORT, POT_SDI_PIN,
                           ((frame >> bit) & 1U) ? GPIO_PIN_SET : GPIO_PIN_RESET);
         delay_us(1);
         HAL_GPIO_WritePin(POT_CLK_PORT, POT_CLK_PIN, GPIO_PIN_SET);
-        delay_us(2);
+        delay_us(1);
         HAL_GPIO_WritePin(POT_CLK_PORT, POT_CLK_PIN, GPIO_PIN_RESET);
         delay_us(1);
     }
@@ -1137,33 +1137,33 @@ static float clampf(float v, float lo, float hi)
 
 static void measure_optical_and_thermal(ScanResult_t *r)
 {
-    uint16_t raw_t = adc_read_avg(ADC_CHANNEL_2, 8);
+    uint16_t raw_t = adc_read_avg(ADC_CHANNEL_2, 4);
     if (raw_t < 10) raw_t = 10;
     if (raw_t > 4085) raw_t = 4085;
     float r_ntc = NTC_PULLUP_OHM * ((float)raw_t / (4095.0f - (float)raw_t));
     float inv_t = (1.0f / 298.15f) + (my_logf(r_ntc / NTC_R25_OHM) / NTC_BETA_K);
     r->temp_c   = clampf((1.0f / inv_t) - 273.15f, -10.0f, 95.0f);
 
-    uint16_t raw_tb = adc_read_avg(ADC_CHANNEL_1, 8);
+    uint16_t raw_tb = adc_read_avg(ADC_CHANNEL_1, 4);
     r->turb_pct     = clampf((1.0f - ((float)raw_tb / 4095.0f)) * 100.0f, 0.0f, 100.0f);
 
     rgb_all_off();
-    HAL_Delay(6);
-    r->dark_v = ((float)adc_read_avg(ADC_CHANNEL_0, 8) / 4095.0f) * MCU_VREF;
+    HAL_Delay(2);
+    r->dark_v = ((float)adc_read_avg(ADC_CHANNEL_0, 4) / 4095.0f) * MCU_VREF;
 
     HAL_GPIO_WritePin(RGB_R_PORT, RGB_R_PIN, GPIO_PIN_SET);
-    HAL_Delay(8);
-    float vr = ((float)adc_read_avg(ADC_CHANNEL_0, 8) / 4095.0f) * MCU_VREF;
+    HAL_Delay(2);
+    float vr = ((float)adc_read_avg(ADC_CHANNEL_0, 4) / 4095.0f) * MCU_VREF;
     HAL_GPIO_WritePin(RGB_R_PORT, RGB_R_PIN, GPIO_PIN_RESET);
 
     HAL_GPIO_WritePin(RGB_G_PORT, RGB_G_PIN, GPIO_PIN_SET);
-    HAL_Delay(8);
-    float vg = ((float)adc_read_avg(ADC_CHANNEL_0, 8) / 4095.0f) * MCU_VREF;
+    HAL_Delay(2);
+    float vg = ((float)adc_read_avg(ADC_CHANNEL_0, 4) / 4095.0f) * MCU_VREF;
     HAL_GPIO_WritePin(RGB_G_PORT, RGB_G_PIN, GPIO_PIN_RESET);
 
     HAL_GPIO_WritePin(RGB_B_PORT, RGB_B_PIN, GPIO_PIN_SET);
-    HAL_Delay(8);
-    float vb = ((float)adc_read_avg(ADC_CHANNEL_0, 8) / 4095.0f) * MCU_VREF;
+    HAL_Delay(2);
+    float vb = ((float)adc_read_avg(ADC_CHANNEL_0, 4) / 4095.0f) * MCU_VREF;
     HAL_GPIO_WritePin(RGB_B_PORT, RGB_B_PIN, GPIO_PIN_RESET);
 
     r->trans_r = clampf(((vr - r->dark_v) / OPT_FULL_SPAN_V) * 100.0f, 1.0f, 100.0f);
@@ -1180,7 +1180,7 @@ static void dft_channel_sweep(uint8_t mux_code, uint8_t steps, uint16_t dt_us,
                               uint8_t meas_cycles, float *out_re, float *out_im)
 {
     ads1115_start_continuous(mux_code);
-    delay_us(1500);
+    delay_us(1200);
 
     float sum_cos = 0.0f;
     float sum_sin = 0.0f;
@@ -1223,18 +1223,18 @@ static bool eis_auto_gain(ScanResult_t *r)
 
     mcp4725_write_fast(DAC_MID_CODE + DAC_SWEEP_AMP);
     ads1115_start_continuous(0);
-    HAL_Delay(5);
+    HAL_Delay(2);
     float ve_hi = ads1115_read_volts_fast();
     ads1115_start_continuous(3);
-    HAL_Delay(5);
+    HAL_Delay(2);
     float vt_hi = ads1115_read_volts_fast();
 
     mcp4725_write_fast(DAC_MID_CODE - DAC_SWEEP_AMP);
     ads1115_start_continuous(0);
-    HAL_Delay(5);
+    HAL_Delay(2);
     float ve_lo = ads1115_read_volts_fast();
     ads1115_start_continuous(3);
-    HAL_Delay(5);
+    HAL_Delay(2);
     float vt_lo = ads1115_read_volts_fast();
 
     mcp4725_write_fast(DAC_MID_CODE);
@@ -1252,10 +1252,10 @@ static bool eis_auto_gain(ScanResult_t *r)
         rf = mcp41010_rf_ohm(w);
         mcp4725_write_fast(DAC_MID_CODE + DAC_SWEEP_AMP);
         ads1115_start_continuous(3);
-        HAL_Delay(5);
+        HAL_Delay(2);
         vt_hi = ads1115_read_volts_fast();
         mcp4725_write_fast(DAC_MID_CODE - DAC_SWEEP_AMP);
-        HAL_Delay(5);
+        HAL_Delay(2);
         vt_lo = ads1115_read_volts_fast();
         mcp4725_write_fast(DAC_MID_CODE);
         dvt = my_fabsf(vt_hi - vt_lo);
@@ -1343,7 +1343,7 @@ static void measure_eis_sweep(ScanResult_t *r)
         float re_tia = 0.0f, im_tia = 0.0f;
 
         dft_channel_sweep(0, SWEEP_STEPS[i], SWEEP_DT_US[i], 1, &re_exc, &im_exc);
-        dft_channel_sweep(3, SWEEP_STEPS[i], SWEEP_DT_US[i], 2, &re_tia, &im_tia);
+        dft_channel_sweep(3, SWEEP_STEPS[i], SWEEP_DT_US[i], 1, &re_tia, &im_tia);
 
         float denom = re_tia * re_tia + im_tia * im_tia;
         if (denom < 1e-10f) {
@@ -1534,7 +1534,7 @@ static void interactive_dwell(ScanResult_t *r)
             poll_interactive_inputs(r);
             if (g_ui_dirty) render_oled_active_page(r);
             if (g_trigger_scan) return;
-            HAL_Delay(10);
+            HAL_Delay(5);
         }
         if (!g_ui_auto) break;
     }
@@ -1542,7 +1542,7 @@ static void interactive_dwell(ScanResult_t *r)
     while (g_scan_paused && !g_trigger_scan) {
         poll_interactive_inputs(r);
         if (g_ui_dirty) render_oled_active_page(r);
-        HAL_Delay(15);
+        HAL_Delay(5);
     }
 }
 
@@ -1557,7 +1557,7 @@ int main(void)
     I2C1_Init();
     ADC1_Init();
 
-    HAL_Delay(20);
+    HAL_Delay(5);
 
     g_dac_addr  = i2c_probe_range(0x60, 0x63, MCP4725_ADDR_DEF);
     g_ads_addr  = i2c_probe_range(0x48, 0x4B, ADS1115_ADDR_DEF);
@@ -1583,7 +1583,7 @@ int main(void)
         oled_text(16, 28, "MULTI-DOMAIN EIS");
         oled_text(19, 44, "READY TO SCAN!");
         oled_flush();
-        HAL_Delay(150);
+        HAL_Delay(30);
     }
 
     ScanResult_t scan;
